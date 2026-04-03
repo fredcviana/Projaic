@@ -3,1709 +3,469 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SGA · Matriz AIC</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<title>SGA · Hidrobr</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23112a1a'/><path d='M16 5 C10 5 6 9.5 6 14.5 C6 20 10 24 16 27 C22 24 26 20 26 14.5 C26 9.5 22 5 16 5Z' fill='none' stroke='%2334d37a' stroke-width='1.8'/><circle cx='16' cy='15' r='4' fill='%2334d37a' opacity='0.9'/><line x1='16' y1='5' x2='16' y2='11' stroke='%2334d37a' stroke-width='1.5'/><line x1='16' y1='19' x2='16' y2='27' stroke='%2334d37a' stroke-width='1.5'/></svg>"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --surface2: #1c2430;
-    --border: #21262d;
-    --border2: #30363d;
-    --accent: #2da44e;
-    --accent2: #3fb950;
-    --accent-dim: rgba(45,164,78,0.12);
-    --warn: #d29922;
-    --warn-dim: rgba(210,153,34,0.12);
-    --danger: #f85149;
-    --danger-dim: rgba(248,81,73,0.12);
-    --info: #388bfd;
-    --info-dim: rgba(56,139,253,0.12);
-    --text: #e6edf3;
-    --text2: #8b949e;
-    --text3: #484f58;
-    --green: #2da44e;
-    --yellow: #d29922;
-    --red: #f85149;
-    --radius: 8px;
-    --radius-lg: 12px;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  
-  body {
-    font-family: 'Outfit', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* GRID BACKGROUND */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image: 
-      linear-gradient(rgba(45,164,78,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(45,164,78,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  /* HEADER */
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(13,17,23,0.92);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    padding: 0 24px;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    height: 60px;
-  }
-
-  .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .logo-icon {
-    width: 32px;
-    height: 32px;
-    background: linear-gradient(135deg, var(--accent), #1a7f3f);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-  }
-
-  .logo-text {
-    font-family: 'DM Serif Display', serif;
-    font-size: 18px;
-    letter-spacing: -0.3px;
-    color: var(--text);
-  }
-
-  .logo-text span {
-    color: var(--accent2);
-    font-style: italic;
-  }
-
-  .header-divider {
-    width: 1px;
-    height: 20px;
-    background: var(--border2);
-  }
-
-  .header-nav {
-    display: flex;
-    gap: 4px;
-    flex: 1;
-  }
-
-  .nav-btn {
-    background: none;
-    border: none;
-    color: var(--text2);
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .nav-btn:hover { background: var(--surface); color: var(--text); }
-  .nav-btn.active { background: var(--accent-dim); color: var(--accent2); }
-
-  .header-actions {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .btn {
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    padding: 7px 14px;
-    border-radius: 6px;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-
-  .btn-primary {
-    background: var(--accent);
-    color: #fff;
-  }
-  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
-
-  .btn-ghost {
-    background: transparent;
-    color: var(--text2);
-    border: 1px solid var(--border2);
-  }
-  .btn-ghost:hover { background: var(--surface); color: var(--text); border-color: var(--border2); }
-
-  .btn-danger {
-    background: var(--danger-dim);
-    color: var(--danger);
-    border: 1px solid rgba(248,81,73,0.3);
-  }
-  .btn-danger:hover { background: rgba(248,81,73,0.25); }
-
-  .btn-sm { font-size: 12px; padding: 5px 10px; }
-
-  /* LAYOUT */
-  .app-container {
-    position: relative;
-    z-index: 1;
-    max-width: 1600px;
-    margin: 0 auto;
-    padding: 24px;
-  }
-
-  /* VIEWS */
-  .view { display: none; }
-  .view.active { display: block; }
-
-  /* DASHBOARD */
-  .dashboard-hero {
-    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 32px;
-    margin-bottom: 24px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .dashboard-hero::before {
-    content: '';
-    position: absolute;
-    top: -60px;
-    right: -60px;
-    width: 200px;
-    height: 200px;
-    background: radial-gradient(circle, rgba(45,164,78,0.15) 0%, transparent 70%);
-  }
-
-  .hero-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--accent-dim);
-    border: 1px solid rgba(45,164,78,0.3);
-    color: var(--accent2);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 20px;
-    margin-bottom: 16px;
-  }
-
-  .hero-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 32px;
-    line-height: 1.2;
-    margin-bottom: 8px;
-    letter-spacing: -0.5px;
-  }
-
-  .hero-title em { color: var(--accent2); font-style: italic; }
-
-  .hero-sub {
-    color: var(--text2);
-    font-size: 14px;
-    font-weight: 300;
-    max-width: 500px;
-    line-height: 1.6;
-  }
-
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-
-  .kpi-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
-    transition: border-color 0.2s;
-  }
-
-  .kpi-card:hover { border-color: var(--border2); }
-
-  .kpi-label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text2);
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .kpi-value {
-    font-family: 'DM Mono', monospace;
-    font-size: 36px;
-    font-weight: 500;
-    line-height: 1;
-    margin-bottom: 6px;
-  }
-
-  .kpi-sub {
-    font-size: 12px;
-    color: var(--text2);
-  }
-
-  .kpi-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 20px;
-  }
-
-  .badge-green { background: var(--accent-dim); color: var(--accent2); }
-  .badge-yellow { background: var(--warn-dim); color: var(--warn); }
-  .badge-red { background: var(--danger-dim); color: var(--danger); }
-  .badge-blue { background: var(--info-dim); color: var(--info); }
-
-  /* CARDS LAYOUT */
-  .two-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-
-  .three-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 16px;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-
-  .card-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .card-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .card-body {
-    padding: 20px;
-  }
-
-  /* RISK BARS */
-  .risk-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .risk-label {
-    font-size: 12px;
-    color: var(--text2);
-    width: 100px;
-    flex-shrink: 0;
-  }
-
-  .risk-bar-wrap {
-    flex: 1;
-    height: 6px;
-    background: var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .risk-bar {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 0.6s ease;
-  }
-
-  .risk-count {
-    font-family: 'DM Mono', monospace;
-    font-size: 12px;
-    color: var(--text2);
-    width: 24px;
-    text-align: right;
-  }
-
-  /* MATRIX TABLE */
-  .matrix-wrap {
-    overflow-x: auto;
-  }
-
-  table.matrix-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12.5px;
-  }
-
-  table.matrix-table th {
-    padding: 10px 12px;
-    text-align: left;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--text2);
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap;
-    background: var(--surface);
-    position: sticky;
-    top: 0;
-  }
-
-  table.matrix-table td {
-    padding: 12px 12px;
-    border-bottom: 1px solid var(--border);
-    vertical-align: middle;
-    color: var(--text);
-  }
-
-  table.matrix-table tr:last-child td { border-bottom: none; }
-  table.matrix-table tr:hover td { background: rgba(255,255,255,0.02); }
-
-  /* RISK BADGE */
-  .risk-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 20px;
-    font-family: 'DM Mono', monospace;
-    letter-spacing: 0.3px;
-  }
-
-  .risk-A { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(248,81,73,0.25); }
-  .risk-M { background: var(--warn-dim); color: var(--warn); border: 1px solid rgba(210,153,34,0.25); }
-  .risk-B { background: var(--accent-dim); color: var(--accent2); border: 1px solid rgba(45,164,78,0.25); }
-  .risk-T { background: var(--info-dim); color: var(--info); border: 1px solid rgba(56,139,253,0.25); }
-
-  /* SCORE DOT */
-  .score-display {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: 'DM Mono', monospace;
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  /* FILTER BAR */
-  .filter-bar {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-  }
-
-  .search-input {
-    background: var(--bg);
-    border: 1px solid var(--border2);
-    border-radius: 6px;
-    padding: 7px 12px;
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    color: var(--text);
-    outline: none;
-    width: 240px;
-    transition: border-color 0.2s;
-  }
-
-  .search-input:focus { border-color: var(--accent); }
-  .search-input::placeholder { color: var(--text3); }
-
-  select.filter-select {
-    background: var(--bg);
-    border: 1px solid var(--border2);
-    border-radius: 6px;
-    padding: 7px 10px;
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    color: var(--text);
-    outline: none;
-    cursor: pointer;
-    appearance: none;
-    padding-right: 28px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b949e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    transition: border-color 0.2s;
-  }
-
-  select.filter-select:focus { border-color: var(--accent); }
-
-  .filter-spacer { flex: 1; }
-
-  /* MODAL */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.75);
-    z-index: 200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    backdrop-filter: blur(4px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-  }
-
-  .modal-overlay.open {
-    opacity: 1;
-    pointer-events: all;
-  }
-
-  .modal {
-    background: var(--surface);
-    border: 1px solid var(--border2);
-    border-radius: var(--radius-lg);
-    width: 100%;
-    max-width: 680px;
-    max-height: 90vh;
-    overflow-y: auto;
-    transform: translateY(12px);
-    transition: transform 0.2s;
-  }
-
-  .modal-overlay.open .modal { transform: translateY(0); }
-
-  .modal-header {
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    background: var(--surface);
-    z-index: 1;
-  }
-
-  .modal-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 18px;
-    letter-spacing: -0.3px;
-  }
-
-  .modal-body {
-    padding: 24px;
-  }
-
-  .modal-footer {
-    padding: 16px 24px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
-  }
-
-  .close-btn {
-    background: none;
-    border: none;
-    color: var(--text2);
-    cursor: pointer;
-    font-size: 18px;
-    padding: 4px;
-    border-radius: 4px;
-    line-height: 1;
-    transition: color 0.15s, background 0.15s;
-  }
-  .close-btn:hover { background: var(--border); color: var(--text); }
-
-  /* FORM */
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .form-group.full { grid-column: 1 / -1; }
-
-  label {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--text2);
-  }
-
-  input[type="text"],
-  input[type="number"],
-  textarea,
-  select.form-select {
-    background: var(--bg);
-    border: 1px solid var(--border2);
-    border-radius: 6px;
-    padding: 9px 12px;
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    color: var(--text);
-    outline: none;
-    transition: border-color 0.2s;
-    width: 100%;
-  }
-
-  input:focus, textarea:focus, select.form-select:focus { border-color: var(--accent); }
-  input::placeholder, textarea::placeholder { color: var(--text3); }
-  textarea { resize: vertical; min-height: 72px; }
-
-  select.form-select {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b949e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    padding-right: 32px;
-    cursor: pointer;
-  }
-
-  /* SCORE MATRIX VISUAL */
-  .score-matrix-viz {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    margin: 12px 0;
-    padding: 12px;
-    background: var(--bg);
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-  }
-
-  .score-cell {
-    text-align: center;
-    padding: 6px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    font-family: 'DM Mono', monospace;
-    opacity: 0.4;
-    transition: opacity 0.15s;
-  }
-
-  .score-cell.active { opacity: 1; }
-
-  /* SECTION HEADER */
-  .section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
-  .section-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 20px;
-    letter-spacing: -0.3px;
-  }
-
-  .section-sub {
-    font-size: 13px;
-    color: var(--text2);
-    margin-top: 2px;
-  }
-
-  /* EMPTY STATE */
-  .empty-state {
-    text-align: center;
-    padding: 48px 24px;
-    color: var(--text2);
-  }
-
-  .empty-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-    opacity: 0.4;
-  }
-
-  .empty-title {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--text);
-    margin-bottom: 8px;
-  }
-
-  .empty-sub {
-    font-size: 13px;
-    color: var(--text2);
-    line-height: 1.6;
-  }
-
-  /* CONTROL ITEMS */
-  .control-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .control-item:last-child { border-bottom: none; }
-
-  .control-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-top: 5px;
-    flex-shrink: 0;
-  }
-
-  .control-name {
-    font-size: 13px;
-    font-weight: 500;
-    margin-bottom: 2px;
-  }
-
-  .control-type {
-    font-size: 11px;
-    color: var(--text2);
-    font-family: 'DM Mono', monospace;
-  }
-
-  /* DETAIL PANEL */
-  .detail-panel {
-    display: grid;
-    grid-template-columns: 1fr 280px;
-    gap: 16px;
-  }
-
-  .detail-section {
-    background: var(--bg);
-    border-radius: var(--radius);
-    padding: 16px;
-    border: 1px solid var(--border);
-    margin-bottom: 12px;
-  }
-
-  .detail-section-title {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text2);
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .detail-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 13px;
-  }
-
-  .detail-row:last-child { border-bottom: none; }
-
-  .detail-key { color: var(--text2); }
-  .detail-val { font-weight: 500; font-family: 'DM Mono', monospace; font-size: 12px; }
-
-  /* SCORE INPUT GROUP */
-  .score-group {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
-    padding: 16px;
-    background: var(--bg);
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-    margin-top: 4px;
-  }
-
-  .score-input-wrap {
-    text-align: center;
-  }
-
-  .score-input-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text2);
-    margin-bottom: 6px;
-    font-weight: 600;
-  }
-
-  .score-result {
-    margin-top: 12px;
-    padding: 10px;
-    background: var(--surface);
-    border-radius: 6px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--text2);
-  }
-
-  .score-result strong {
-    font-family: 'DM Mono', monospace;
-    font-size: 20px;
-    display: block;
-    margin-bottom: 2px;
-  }
-
-  /* TOOLTIP */
-  .tooltip-wrap {
-    position: relative;
-    display: inline-flex;
-  }
-
-  .tooltip-text {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--surface2);
-    border: 1px solid var(--border2);
-    color: var(--text);
-    font-size: 11px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s;
-    z-index: 10;
-  }
-
-  .tooltip-wrap:hover .tooltip-text { opacity: 1; }
-
-  /* NOTIFICATION */
-  .notif {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: var(--surface2);
-    border: 1px solid var(--border2);
-    border-radius: 8px;
-    padding: 14px 18px;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    z-index: 300;
-    transform: translateY(80px);
-    opacity: 0;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    max-width: 320px;
-  }
-
-  .notif.show {
-    transform: translateY(0);
-    opacity: 1;
-  }
-
-  .notif-icon { font-size: 16px; }
-  .notif-text { color: var(--text); }
-
-  /* TABS */
-  .tab-list {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--border);
-    padding: 0 20px;
-    background: var(--surface);
-  }
-
-  .tab-btn {
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    padding: 12px 16px;
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text2);
-    cursor: pointer;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-
-  .tab-btn:hover { color: var(--text); }
-  .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
-
-  .tab-content { display: none; }
-  .tab-content.active { display: block; }
-
-  /* LEGEND */
-  .legend {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    font-size: 12px;
-    color: var(--text2);
-    flex-wrap: wrap;
-  }
-
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  /* MATRIX HEAT */
-  .heat-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    grid-template-rows: repeat(5, 1fr);
-    gap: 4px;
-    aspect-ratio: 1;
-    max-width: 280px;
-  }
-
-  .heat-cell {
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 700;
-    font-family: 'DM Mono', monospace;
-    cursor: pointer;
-    transition: opacity 0.15s;
-  }
-
-  .heat-cell:hover { opacity: 0.8; }
-
-  /* ACTIONS COL */
-  .actions-col {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-  }
-
-  .icon-btn {
-    background: none;
-    border: none;
-    color: var(--text3);
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
-    font-size: 13px;
-    transition: color 0.15s, background 0.15s;
-    line-height: 1;
-  }
-
-  .icon-btn:hover { color: var(--text); background: var(--border); }
-  .icon-btn.red:hover { color: var(--danger); background: var(--danger-dim); }
-
-  /* PAGINATION */
-  .pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 20px;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--text2);
-  }
-
-  .page-btns { display: flex; gap: 4px; }
-  .page-btn {
-    background: none;
-    border: 1px solid var(--border2);
-    color: var(--text2);
-    border-radius: 4px;
-    padding: 4px 10px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .page-btn:hover { border-color: var(--accent); color: var(--accent2); }
-  .page-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent2); }
-
-  /* PROGRESS */
-  .progress-bar {
-    height: 4px;
-    background: var(--border);
-    border-radius: 4px;
-    overflow: hidden;
-    margin-top: 8px;
-  }
-
-  .progress-fill {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 0.5s ease;
-  }
-
-  /* MONITORING MODULE */
-  .mon-point-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    transition: border-color 0.2s;
-  }
-  .mon-point-card:hover { border-color: var(--border2); }
-  .mon-point-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
-
-  .mon-point-header {
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .mon-point-icon {
-    width: 36px; height: 36px;
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; flex-shrink: 0;
-  }
-
-  .mon-point-body { padding: 14px 16px; }
-
-  .mon-laudo-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    margin-bottom: 8px;
-    cursor: pointer;
-    transition: border-color 0.2s;
-  }
-  .mon-laudo-row:hover { border-color: var(--border2); }
-  .mon-laudo-row.nc { border-left: 3px solid var(--danger); }
-  .mon-laudo-row.ok { border-left: 3px solid var(--accent); }
-  .mon-laudo-row.alerta { border-left: 3px solid var(--warn); }
-
-  .param-row {
-    display: grid;
-    grid-template-columns: 1fr 90px 90px 90px 80px;
-    gap: 8px;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 12px;
-  }
-  .param-row:last-child { border-bottom: none; }
-  .param-row.header { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text2); font-weight: 600; }
-
-  .param-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 20px;
-    font-family: 'DM Mono', monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-  .param-ok { background: var(--accent-dim); color: var(--accent2); }
-  .param-nc { background: var(--danger-dim); color: var(--danger); }
-  .param-alerta { background: var(--warn-dim); color: var(--warn); }
-
-  .nc-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 3px;
-    font-family: 'DM Mono', monospace;
-    text-transform: uppercase;
-    background: var(--danger-dim);
-    color: var(--danger);
-    border: 1px solid rgba(248,81,73,0.3);
-  }
-
-  .trend-up { color: var(--danger); }
-  .trend-down { color: var(--accent2); }
-  .trend-stable { color: var(--text2); }
-
-  .split-layout {
-    display: grid;
-    grid-template-columns: 320px 1fr;
-    gap: 0;
-    min-height: 500px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--surface);
-  }
-
-  .split-left {
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-    max-height: 70vh;
-  }
-
-  .split-right {
-    overflow-y: auto;
-    max-height: 70vh;
-  }
-
-  .split-left-header {
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--border);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text2);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--surface);
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-
-  .point-list-item {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-    transition: background 0.15s;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .point-list-item:hover { background: rgba(255,255,255,0.02); }
-  .point-list-item.active { background: var(--accent-dim); border-left: 3px solid var(--accent); }
-
-  .chart-mini {
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 32px;
-  }
-
-  .chart-bar {
-    flex: 1;
-    border-radius: 2px 2px 0 0;
-    min-width: 6px;
-    transition: opacity 0.15s;
-  }
-  .chart-bar:hover { opacity: 0.7; }
-
-  input[type="date"] {
-    background: var(--bg);
-    border: 1px solid var(--border2);
-    border-radius: 6px;
-    padding: 9px 12px;
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    color: var(--text);
-    outline: none;
-    transition: border-color 0.2s;
-    width: 100%;
-    color-scheme: dark;
-  }
-  input[type="date"]:focus { border-color: var(--accent); }
-
-  .laudo-detail-header {
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .laudo-num {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    color: var(--text2);
-    margin-bottom: 4px;
-    letter-spacing: 0.5px;
-  }
-
-  .params-table-wrap {
-    padding: 20px 24px;
-  }
-
-  .mon-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
-  .mon-tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 11px 16px; font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-  .mon-tab:hover { color: var(--text); }
-  .mon-tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
-  .mon-tab-content { display: none; }
-  .mon-tab-content.active { display: block; }
-
-  /* ── IMPORT MODULE ─────────────────────────────────────────── */
-  .import-dropzone {
-    border: 2px dashed var(--border2);
-    border-radius: var(--radius-lg);
-    padding: 48px 32px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .2s, background .2s;
-    position: relative;
-    background: var(--surface);
-  }
-  .import-dropzone:hover,
-  .import-dropzone.dragover {
-    border-color: var(--accent);
-    background: var(--accent-dim);
-  }
-  .import-dropzone input[type=file] {
-    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
-  }
-  .import-step {
-    display: none;
-  }
-  .import-step.active { display: block; }
-
-  .step-indicator {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    margin-bottom: 32px;
-  }
-  .step-dot {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 12px; font-weight: 600;
-    color: var(--text3);
-    transition: color .2s;
-  }
-  .step-dot.active { color: var(--accent2); }
-  .step-dot.done { color: var(--text2); }
-  .step-circle {
-    width: 28px; height: 28px; border-radius: 50%;
-    border: 2px solid var(--border2);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700;
-    font-family: 'DM Mono', monospace;
-    transition: all .2s;
-    flex-shrink: 0;
-  }
-  .step-dot.active .step-circle { border-color: var(--accent); background: var(--accent-dim); color: var(--accent2); }
-  .step-dot.done .step-circle  { border-color: var(--text2); background: var(--border); color: var(--text2); }
-  .step-line {
-    flex: 1; height: 1px; background: var(--border2); margin: 0 8px;
-  }
-
-  .extraction-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 20px;
-  }
-
-  .field-card {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-    transition: border-color .15s;
-  }
-  .field-card.changed { border-color: var(--warn); }
-  .field-card.confirmed { border-color: var(--accent); }
-
-  .field-label {
-    font-size: 10px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .8px; color: var(--text2); margin-bottom: 6px;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .field-value {
-    font-size: 13px; font-weight: 500; color: var(--text);
-    line-height: 1.4;
-  }
-  .field-input {
-    background: var(--surface); border: 1px solid var(--border2);
-    border-radius: 5px; padding: 7px 10px;
-    font-family: 'Outfit', sans-serif; font-size: 13px;
-    color: var(--text); outline: none; width: 100%;
-    transition: border-color .2s;
-  }
-  .field-input:focus { border-color: var(--accent); }
-
-  .confidence-bar {
-    height: 3px; border-radius: 3px; margin-top: 8px;
-    background: var(--border);
-    overflow: hidden;
-  }
-  .confidence-fill {
-    height: 100%; border-radius: 3px;
-    transition: width .4s ease;
-  }
-
-  .param-review-table { width: 100%; border-collapse: collapse; }
-  .param-review-table th {
-    padding: 9px 12px; text-align: left;
-    font-size: 10px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .6px; color: var(--text2);
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-  }
-  .param-review-table td {
-    padding: 10px 12px; border-bottom: 1px solid var(--border);
-    font-size: 12.5px; vertical-align: middle;
-  }
-  .param-review-table tr:hover td { background: rgba(255,255,255,.02); }
-
-  .edit-inline {
-    background: var(--bg); border: 1px solid var(--border2);
-    border-radius: 4px; padding: 4px 8px;
-    font-family: 'DM Mono', monospace; font-size: 12px;
-    color: var(--text); outline: none; width: 90px;
-    text-align: center; transition: border-color .2s;
-  }
-  .edit-inline:focus { border-color: var(--accent); }
-  .edit-inline.wide { width: 140px; text-align: left; font-family: 'Outfit', sans-serif; }
-
-  .status-toggle {
-    display: inline-flex; border-radius: 20px; overflow: hidden;
-    border: 1px solid var(--border2); font-size: 10px;
-  }
-  .status-toggle button {
-    background: none; border: none; padding: 3px 8px;
-    font-size: 10px; font-weight: 700; cursor: pointer;
-    transition: background .15s, color .15s;
-    font-family: 'DM Mono', monospace; letter-spacing: .3px;
-    color: var(--text3);
-  }
-  .status-toggle button.sel-ok    { background: var(--accent-dim); color: var(--accent2); }
-  .status-toggle button.sel-alerta{ background: var(--warn-dim);   color: var(--warn); }
-  .status-toggle button.sel-nc    { background: var(--danger-dim); color: var(--danger); }
-
-  .ai-thinking {
-    display: flex; align-items: center; gap: 16px;
-    padding: 32px; background: var(--bg);
-    border-radius: var(--radius-lg); border: 1px solid var(--border);
-    margin: 24px 0;
-  }
-  .ai-spinner {
-    width: 40px; height: 40px; border-radius: 50%;
-    border: 3px solid var(--border2);
-    border-top-color: var(--accent);
-    animation: spin .8s linear infinite;
-    flex-shrink: 0;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .raw-preview {
-    background: var(--bg); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 16px;
-    font-family: 'DM Mono', monospace; font-size: 11px;
-    color: var(--text2); line-height: 1.7; max-height: 200px;
-    overflow-y: auto; white-space: pre-wrap; word-break: break-word;
-  }
-
-  .badge-ai {
-    display: inline-flex; align-items: center; gap: 5px;
-    background: linear-gradient(135deg, rgba(163,113,247,.15), rgba(56,139,253,.15));
-    border: 1px solid rgba(163,113,247,.3);
-    color: #a371f7; font-size: 10px; font-weight: 700;
-    padding: 2px 9px; border-radius: 20px; letter-spacing: .5px;
-    text-transform: uppercase;
-  }
-
-  .remove-param-btn {
-    background: none; border: none; color: var(--text3);
-    cursor: pointer; padding: 3px 5px; border-radius: 4px;
-    font-size: 12px; transition: color .15s, background .15s;
-  }
-  .remove-param-btn:hover { color: var(--danger); background: var(--danger-dim); }
-
-  .add-param-import-btn {
-    width: 100%; background: none; border: 1px dashed var(--border2);
-    border-radius: 6px; padding: 8px; color: var(--text2);
-    font-family: 'Outfit',sans-serif; font-size: 12px;
-    cursor: pointer; margin-top: 8px; transition: all .15s;
-  }
-  .add-param-import-btn:hover { border-color: var(--accent); color: var(--accent2); }
-
-  .import-success {
-    text-align: center; padding: 40px 24px;
-  }
-  .import-success .success-icon { font-size: 56px; margin-bottom: 16px; animation: pop .4s cubic-bezier(.34,1.56,.64,1); }
-  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
-
-  /* ── PROGRAMS MODULE ───────────────────────────────────────── */
-  .prog-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    transition: border-color .2s, box-shadow .2s;
-    cursor: pointer;
-  }
-  .prog-card:hover { border-color: var(--border2); box-shadow: 0 4px 20px rgba(0,0,0,.3); }
-  .prog-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
-
-  .prog-card-banner {
-    height: 6px;
-    width: 100%;
-  }
-
-  .prog-card-body { padding: 18px 20px; }
-
-  .prog-tag {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 10px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .7px; padding: 3px 9px; border-radius: 20px;
-    margin-bottom: 10px;
-  }
-
-  .prog-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 16px; letter-spacing: -.2px;
-    margin-bottom: 6px; line-height: 1.3;
-  }
-
-  .prog-meta {
-    font-size: 12px; color: var(--text2);
-    display: flex; gap: 12px; flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
-
-  .prog-stat {
-    text-align: center;
-    padding: 10px 14px;
-    background: var(--bg);
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    flex: 1;
-  }
-  .prog-stat-value {
-    font-family: 'DM Mono', monospace;
-    font-size: 20px; font-weight: 500;
-    line-height: 1;
-  }
-  .prog-stat-label {
-    font-size: 10px; color: var(--text2);
-    margin-top: 4px; text-transform: uppercase;
-    letter-spacing: .5px;
-  }
-
-  /* Report builder */
-  .report-builder {
-    display: grid;
-    grid-template-columns: 280px 1fr;
-    gap: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    background: var(--surface);
-    min-height: 600px;
-  }
-
-  .report-sidebar {
-    border-right: 1px solid var(--border);
-    overflow-y: auto;
-    max-height: 78vh;
-    background: var(--surface2);
-  }
-
-  .report-main {
-    overflow-y: auto;
-    max-height: 78vh;
-  }
-
-  .sidebar-section {
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sidebar-section-title {
-    font-size: 10px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: .8px;
-    color: var(--text2); margin-bottom: 10px;
-    display: flex; align-items: center; gap: 6px;
-  }
-
-  .section-toggle-item {
-    display: flex; align-items: center; gap: 8px;
-    padding: 7px 8px; border-radius: 6px;
-    cursor: pointer; transition: background .15s;
-    font-size: 12px; font-weight: 500;
-    margin-bottom: 2px;
-  }
-  .section-toggle-item:hover { background: rgba(255,255,255,.04); }
-  .section-toggle-item.active-section { background: var(--accent-dim); color: var(--accent2); }
-
-  .toggle-switch {
-    width: 28px; height: 16px;
-    background: var(--border2); border-radius: 8px;
-    position: relative; cursor: pointer;
-    transition: background .15s; flex-shrink: 0;
-  }
-  .toggle-switch.on { background: var(--accent); }
-  .toggle-switch::after {
-    content: ''; position: absolute;
-    width: 12px; height: 12px; background: #fff;
-    border-radius: 50%; top: 2px; left: 2px;
-    transition: transform .15s;
-  }
-  .toggle-switch.on::after { transform: translateX(12px); }
-
-  .drag-handle {
-    color: var(--text3); cursor: grab; font-size: 14px;
-    padding: 2px; user-select: none;
-  }
-  .drag-handle:active { cursor: grabbing; }
-
-  /* Report preview */
-  .report-preview {
-    padding: 32px 40px;
-    font-family: 'Outfit', sans-serif;
-    background: var(--bg);
-    min-height: 100%;
-  }
-
-  .report-cover {
-    text-align: center;
-    padding: 48px 24px;
-    border-radius: var(--radius-lg);
-    margin-bottom: 32px;
-    border: 1px solid var(--border);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .report-section-block {
-    margin-bottom: 28px;
-    animation: fadeIn .3s ease;
-  }
-  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-
-  .report-section-heading {
-    font-family: 'DM Serif Display', serif;
-    font-size: 17px; letter-spacing: -.2px;
-    border-bottom: 2px solid var(--border);
-    padding-bottom: 8px; margin-bottom: 16px;
-    display: flex; align-items: center; gap: 10px;
-  }
-
-  .report-table {
-    width: 100%; border-collapse: collapse; font-size: 12px;
-    margin-bottom: 8px;
-  }
-  .report-table th {
-    padding: 8px 10px; text-align: left;
-    font-size: 10px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: .6px;
-    color: var(--text2); border-bottom: 1px solid var(--border);
-    background: var(--surface);
-  }
-  .report-table td {
-    padding: 9px 10px; border-bottom: 1px solid var(--border);
-    vertical-align: middle; color: var(--text);
-  }
-  .report-table tr:last-child td { border-bottom: none; }
-  .report-table tr:hover td { background: rgba(255,255,255,.02); }
-
-  .report-kpi-row {
-    display: grid; grid-template-columns: repeat(4,1fr); gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .report-kpi-box {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 14px; text-align: center;
-  }
-  .report-kpi-val {
-    font-family: 'DM Mono', monospace;
-    font-size: 24px; font-weight: 500; line-height: 1;
-    margin-bottom: 4px;
-  }
-  .report-kpi-lbl {
-    font-size: 10px; color: var(--text2);
-    text-transform: uppercase; letter-spacing: .5px;
-  }
-
-  .conformity-gauge {
-    display: flex; align-items: center; gap: 16px;
-    padding: 16px; background: var(--surface);
-    border-radius: 8px; border: 1px solid var(--border);
-    margin-bottom: 12px;
-  }
-
-  .gauge-circle {
-    width: 64px; height: 64px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 700;
-    flex-shrink: 0;
-    position: relative;
-  }
-
-  .report-ai-section {
-    background: linear-gradient(135deg, rgba(163,113,247,.08), rgba(56,139,253,.08));
-    border: 1px solid rgba(163,113,247,.2);
-    border-radius: 10px; padding: 18px 20px;
-    font-size: 13px; line-height: 1.8; color: var(--text2);
-    margin-bottom: 12px;
-    min-height: 80px;
-  }
-
-  .report-ai-section.generating {
-    display: flex; align-items: center; gap: 12px;
-  }
-
-  .mini-spinner {
-    width: 20px; height: 20px; border-radius: 50%;
-    border: 2px solid rgba(163,113,247,.3);
-    border-top-color: #a371f7;
-    animation: spin .7s linear infinite;
-    flex-shrink: 0;
-  }
-
-  /* Program form */
-  .checkbox-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-  }
-  .checkbox-item {
-    display: flex; align-items: center; gap: 8px;
-    padding: 8px 10px; border-radius: 6px;
-    border: 1px solid var(--border2);
-    cursor: pointer; transition: all .15s; font-size: 12px;
-    background: var(--bg);
-  }
-  .checkbox-item:hover { border-color: var(--accent); background: var(--accent-dim); }
-  .checkbox-item.checked { border-color: var(--accent); background: var(--accent-dim); color: var(--accent2); }
-  .checkbox-item input { display:none; }
-
-  .color-picker-row {
-    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;
-  }
-  .color-swatch {
-    width: 24px; height: 24px; border-radius: 50%;
-    cursor: pointer; border: 2px solid transparent;
-    transition: border-color .15s, transform .15s;
-    flex-shrink: 0;
-  }
-  .color-swatch:hover { transform: scale(1.15); }
-  .color-swatch.sel { border-color: #fff; transform: scale(1.1); }
-
-  .raw-preview::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
-
-
-  @media (max-width: 1024px) {
-    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-    .two-col { grid-template-columns: 1fr; }
-    .three-col { grid-template-columns: 1fr 1fr; }
-    .detail-panel { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 640px) {
-    .kpi-grid { grid-template-columns: 1fr 1fr; }
-    .three-col { grid-template-columns: 1fr; }
-    .form-grid { grid-template-columns: 1fr; }
-    .form-group.full { grid-column: 1; }
-    .header-nav .nav-btn span { display: none; }
-  }
+/* ═══════════════════════════════════════════════════════════════════
+   SGA · HIDROBR — Design System v2
+   DNA: ProjFlow  ·  Cor: Hidrobr Green  ·  Font: DM Sans + DM Mono
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:    #0b0f0c;
+  --surf:  #101510;
+  --surf2: #151e17;
+  --surf3: #1a241c;
+  --brd:   rgba(52,211,122,.07);
+  --brd2:  rgba(52,211,122,.13);
+  --brd3:  rgba(52,211,122,.22);
+  --acc:   #34d37a;
+  --acc2:  #6ee7a0;
+  --adim:  rgba(52,211,122,.10);
+  --wrn:   #fbbf24; --wdim: rgba(251,191,36,.12);
+  --dng:   #f87171; --ddim: rgba(248,113,113,.12);
+  --inf:   #60a5fa; --idim: rgba(96,165,250,.12);
+  --pur:   #a78bfa; --pdim: rgba(167,139,250,.12);
+  --tx:    #dff0e6; --tx2: #5e7d69; --tx3: #2e4035;
+  --font:  'DM Sans', sans-serif;
+  --mono:  'DM Mono', monospace;
+  --serif: 'DM Serif Display', serif;
+  --r:8px; --rl:12px; --rxl:18px;
+  --sidebar:220px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);min-height:100vh;font-size:13.5px;line-height:1.5;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 60% 50% at 10% 10%,rgba(52,211,122,.05) 0%,transparent 60%),radial-gradient(ellipse 50% 60% at 90% 90%,rgba(22,163,74,.04) 0%,transparent 60%)}
+
+/* ── SHELL ─────────────────────────────────────────── */
+.shell{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* ── SIDEBAR ───────────────────────────────────────── */
+.sidebar{width:var(--sidebar);background:var(--surf);border-right:1px solid var(--brd);display:flex;flex-direction:column;flex-shrink:0;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto;overflow-x:hidden}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--brd2)}
+.sb-logo{padding:18px 16px 16px;border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.sb-logo-mark{width:30px;height:30px;background:linear-gradient(140deg,#16532a 0%,#1a7f3c 100%);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 14px rgba(52,211,122,.3);position:relative;overflow:hidden}
+.sb-logo-mark::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.18) 0%,transparent 55%)}
+.sb-logo-mark svg{width:17px;height:17px;position:relative;z-index:1}
+.sb-logo-text{font-family:var(--font);font-size:13.5px;font-weight:600;letter-spacing:-.2px;color:var(--tx);line-height:1.2}
+.sb-logo-text small{display:block;font-size:9.5px;font-weight:400;color:var(--tx2);letter-spacing:.3px;text-transform:uppercase}
+.sb-group{padding:12px 0 6px}
+.sb-group-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--tx3);padding:0 16px 6px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;border:none;background:none;color:var(--tx2);font-family:var(--font);font-size:12.5px;font-weight:400;width:100%;text-align:left;transition:all .15s;position:relative;white-space:nowrap}
+.nav-item:hover{color:var(--tx);background:rgba(52,211,122,.04)}
+.nav-item.active{color:var(--acc);background:rgba(52,211,122,.08);font-weight:500}
+.nav-item.active::before{content:'';position:absolute;left:0;top:5px;bottom:5px;width:2.5px;background:var(--acc);border-radius:0 2px 2px 0}
+.nav-item .ni-icon{font-size:14px;width:20px;text-align:center;flex-shrink:0;opacity:.7}
+.nav-item.active .ni-icon{opacity:1}
+.nav-badge{margin-left:auto;background:var(--ddim);color:var(--dng);font-size:9px;font-weight:700;padding:1px 5px;border-radius:20px;font-family:var(--mono)}
+.nav-badge.warn{background:var(--wdim);color:var(--wrn)}
+.sb-footer{padding:12px 14px;border-top:1px solid var(--brd);flex-shrink:0;margin-top:auto}
+.sb-product-link{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.12);cursor:pointer;transition:all .15s;text-decoration:none}
+.sb-product-link:hover{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.22)}
+.pl-dot{width:22px;height:22px;background:linear-gradient(135deg,#4c3f8a,#6c63ff);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.pl-text{font-size:11px;font-weight:500;color:#a78bfa;line-height:1.2}
+.pl-text small{display:block;font-size:9px;font-weight:400;color:rgba(167,139,250,.55);text-transform:uppercase;letter-spacing:.4px}
+
+/* ── MAIN ──────────────────────────────────────────── */
+.main{margin-left:var(--sidebar);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:50px;background:rgba(11,15,12,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--brd);display:flex;align-items:center;padding:0 22px;gap:11px;position:sticky;top:0;z-index:90;flex-shrink:0}
+.topbar-title{font-size:12.5px;font-weight:500;color:var(--tx2)}
+.topbar-title span{color:var(--tx);font-weight:600}
+.topbar-sep{color:var(--tx3);font-size:11px}
+.topbar-spacer{flex:1}
+.page-content{padding:20px 24px;flex:1}
+
+/* ── VIEWS ─────────────────────────────────────────── */
+.view{display:none}
+.view.active{display:block}
+
+/* ── SECTION HEADER ────────────────────────────────── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.section-title{font-family:var(--serif);font-size:19px;letter-spacing:-.3px;line-height:1.2}
+.section-sub{font-size:12px;color:var(--tx2);margin-top:3px}
+
+/* ── HERO ──────────────────────────────────────────── */
+.dashboard-hero{background:linear-gradient(135deg,var(--surf2) 0%,var(--surf3) 100%);border:1px solid var(--brd);border-radius:var(--rl);padding:26px 30px;margin-bottom:18px;position:relative;overflow:hidden}
+.dashboard-hero::before{content:'';position:absolute;top:-50px;right:-50px;width:220px;height:220px;background:radial-gradient(circle,rgba(52,211,122,.1) 0%,transparent 70%)}
+.dashboard-hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(52,211,122,.4),transparent)}
+.hero-tag{display:inline-flex;align-items:center;gap:5px;background:var(--adim);border:1px solid var(--brd3);color:var(--acc);font-size:9.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:11px}
+.hero-title{font-family:var(--serif);font-size:24px;line-height:1.2;margin-bottom:7px;letter-spacing:-.4px}
+.hero-title em{color:var(--acc);font-style:italic}
+.hero-sub{color:var(--tx2);font-size:12.5px;max-width:480px;line-height:1.65}
+
+/* ── GRIDS ─────────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:16px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+
+/* ── KPI ───────────────────────────────────────────── */
+.kpi-card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);padding:15px 17px;transition:border-color .2s}
+.kpi-card:hover{border-color:var(--brd2)}
+.kpi-label{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:9px;display:flex;align-items:center;gap:5px}
+.kpi-value{font-family:var(--mono);font-size:29px;font-weight:500;line-height:1;margin-bottom:5px}
+.kpi-sub{font-size:11px;color:var(--tx2)}
+
+/* ── CARD ──────────────────────────────────────────── */
+.card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);overflow:hidden}
+.card-header{padding:12px 17px;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px;color:var(--tx)}
+.card-body{padding:15px 17px}
+
+/* ── BUTTONS ───────────────────────────────────────── */
+.btn{font-family:var(--font);font-size:12.5px;font-weight:500;padding:7px 13px;border-radius:6px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.btn-primary:hover{background:linear-gradient(135deg,#22c55e,#16a34a);transform:translateY(-1px);box-shadow:0 4px 14px rgba(52,211,122,.25)}
+.btn-ghost{background:transparent;color:var(--tx2);border:1px solid var(--brd2)}
+.btn-ghost:hover{background:var(--surf2);color:var(--tx);border-color:var(--brd3)}
+.btn-danger{background:var(--ddim);color:var(--dng);border:1px solid rgba(248,113,113,.22)}
+.btn-danger:hover{background:rgba(248,113,113,.18)}
+.btn-purple{background:var(--pdim);color:var(--pur);border:1px solid rgba(167,139,250,.22)}
+.btn-purple:hover{background:rgba(167,139,250,.18)}
+.btn-sm{font-size:12px;padding:5px 10px}
+.btn-xs{font-size:11px;padding:3px 8px}
+
+/* ── BADGES ────────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+.badge-green{background:var(--adim);color:var(--acc)}
+.badge-yellow{background:var(--wdim);color:var(--wrn)}
+.badge-red{background:var(--ddim);color:var(--dng)}
+.badge-blue{background:var(--idim);color:var(--inf)}
+.badge-purple{background:var(--pdim);color:var(--pur)}
+.badge-ai{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,rgba(167,139,250,.1),rgba(96,165,250,.1));border:1px solid rgba(167,139,250,.22);color:var(--pur);font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase}
+.kpi-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px}
+.risk-pill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;font-family:var(--mono)}
+.risk-A{background:var(--ddim);color:var(--dng);border:1px solid rgba(248,113,113,.18)}
+.risk-M{background:var(--wdim);color:var(--wrn);border:1px solid rgba(251,191,36,.18)}
+.risk-B{background:var(--adim);color:var(--acc);border:1px solid rgba(52,211,122,.18)}
+.risk-T{background:var(--idim);color:var(--inf);border:1px solid rgba(96,165,250,.18)}
+.param-status{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;font-family:var(--mono);text-transform:uppercase}
+.param-ok{background:var(--adim);color:var(--acc)}
+.param-nc{background:var(--ddim);color:var(--dng)}
+.param-alerta{background:var(--wdim);color:var(--wrn)}
+.nc-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:3px;font-family:var(--mono);text-transform:uppercase;background:var(--ddim);color:var(--dng);border:1px solid rgba(248,113,113,.28)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+
+/* ── TABLE ─────────────────────────────────────────── */
+.matrix-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.matrix-table th{padding:9px 11px;text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);border-bottom:1px solid var(--brd);background:var(--surf);white-space:nowrap;position:sticky;top:0}
+.matrix-table td{padding:10px 11px;border-bottom:1px solid var(--brd);vertical-align:middle;color:var(--tx)}
+.matrix-table tr:last-child td{border-bottom:none}
+.matrix-table tr:hover td{background:rgba(52,211,122,.02)}
+
+/* ── FORM ──────────────────────────────────────────── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--tx2)}
+input[type=text],input[type=number],input[type=date],input[type=email],textarea,select.form-select{background:var(--surf3);border:1px solid var(--brd2);border-radius:6px;padding:8px 11px;font-family:var(--font);font-size:13px;color:var(--tx);outline:none;transition:border-color .2s;width:100%;color-scheme:dark}
+input:focus,textarea:focus,select.form-select:focus{border-color:var(--acc)}
+input::placeholder,textarea::placeholder{color:var(--tx3)}
+textarea{resize:vertical;min-height:68px}
+select.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235e7d69' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px;cursor:pointer}
+.score-group{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px;background:var(--surf3);border-radius:var(--r);border:1px solid var(--brd);margin-top:4px}
+.score-input-wrap{text-align:center}
+.score-input-label{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);margin-bottom:5px;font-weight:600}
+.score-result{margin-top:10px;padding:9px;background:var(--surf);border-radius:6px;text-align:center;font-size:12px;color:var(--tx2)}
+.score-result strong{font-family:var(--mono);font-size:18px;display:block;margin-bottom:2px}
+
+/* ── MODAL ─────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surf);border:1px solid var(--brd2);border-radius:var(--rl);width:100%;max-width:660px;max-height:90vh;overflow-y:auto;transform:translateY(10px) scale(.99);transition:transform .2s;box-shadow:0 24px 64px rgba(0,0,0,.55),0 0 0 1px rgba(52,211,122,.04)}
+.modal-overlay.open .modal{transform:translateY(0) scale(1)}
+.modal-header{padding:17px 22px;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surf);z-index:1}
+.modal-title{font-family:var(--serif);font-size:16px;letter-spacing:-.3px}
+.modal-body{padding:22px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--brd);display:flex;gap:8px;justify-content:flex-end}
+.close-btn{background:none;border:none;color:var(--tx2);cursor:pointer;font-size:17px;padding:3px;border-radius:4px;line-height:1;transition:all .15s}
+.close-btn:hover{background:var(--brd);color:var(--tx)}
+
+/* ── FILTER BAR ────────────────────────────────────── */
+.filter-bar{display:flex;gap:8px;align-items:center;padding:11px 17px;border-bottom:1px solid var(--brd);flex-wrap:wrap}
+.search-input{background:var(--surf3);border:1px solid var(--brd2);border-radius:6px;padding:6px 11px;font-family:var(--font);font-size:12.5px;color:var(--tx);outline:none;width:210px;transition:border-color .2s}
+.search-input:focus{border-color:var(--acc)}
+.search-input::placeholder{color:var(--tx3)}
+.filter-select{background:var(--surf3);border:1px solid var(--brd2);border-radius:6px;padding:6px 9px;font-family:var(--font);font-size:12.5px;color:var(--tx);outline:none;cursor:pointer;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235e7d69' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;transition:border-color .2s;color-scheme:dark}
+.filter-select:focus{border-color:var(--acc)}
+.filter-spacer{flex:1}
+
+/* ── TABS ──────────────────────────────────────────── */
+.tab-list{display:flex;gap:0;border-bottom:1px solid var(--brd);padding:0 17px;background:var(--surf)}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;padding:11px 13px;font-family:var(--font);font-size:12.5px;font-weight:500;color:var(--tx2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab-btn:hover{color:var(--tx)}
+.tab-btn.active{color:var(--acc);border-bottom-color:var(--acc)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ── PAGINATION ────────────────────────────────────── */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:10px 17px;border-top:1px solid var(--brd);font-size:12px;color:var(--tx2)}
+.page-btns{display:flex;gap:3px}
+.page-btn{background:none;border:1px solid var(--brd2);color:var(--tx2);border-radius:4px;padding:3px 9px;font-size:12px;cursor:pointer;transition:all .15s}
+.page-btn:hover{border-color:var(--acc);color:var(--acc)}
+.page-btn.active{background:var(--adim);border-color:var(--acc);color:var(--acc)}
+
+/* ── ACTIONS ───────────────────────────────────────── */
+.actions-col{display:flex;gap:3px;align-items:center}
+.icon-btn{background:none;border:none;color:var(--tx3);cursor:pointer;padding:4px;border-radius:4px;font-size:13px;transition:all .15s;line-height:1}
+.icon-btn:hover{color:var(--tx);background:var(--brd)}
+.icon-btn.red:hover{color:var(--dng);background:var(--ddim)}
+
+/* ── NOTIFICATION ──────────────────────────────────── */
+.notif{position:fixed;bottom:20px;right:20px;background:var(--surf2);border:1px solid var(--brd2);border-left:3px solid var(--acc);border-radius:var(--r);padding:12px 16px;font-size:12.5px;display:flex;align-items:center;gap:9px;z-index:300;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);max-width:300px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.notif.show{transform:translateY(0);opacity:1}
+.notif-icon{font-size:15px}
+.notif-text{color:var(--tx)}
+
+/* ── PROGRESS ──────────────────────────────────────── */
+.progress-bar{height:4px;background:var(--brd);border-radius:4px;overflow:hidden;margin-top:7px}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* ── EMPTY ─────────────────────────────────────────── */
+.empty-state{text-align:center;padding:42px 22px;color:var(--tx2)}
+.empty-icon{font-size:40px;margin-bottom:13px;opacity:.32}
+.empty-title{font-size:15px;font-weight:500;color:var(--tx);margin-bottom:7px}
+.empty-sub{font-size:12px;color:var(--tx2);line-height:1.6}
+
+/* ── SPLIT ─────────────────────────────────────────── */
+.split-layout{display:grid;grid-template-columns:290px 1fr;border:1px solid var(--brd);border-radius:var(--r);overflow:hidden;background:var(--surf);min-height:460px}
+.split-left{border-right:1px solid var(--brd);overflow-y:auto;max-height:67vh;background:var(--surf2)}
+.split-right{overflow-y:auto;max-height:67vh}
+.split-left-header{padding:10px 14px;border-bottom:1px solid var(--brd);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);display:flex;align-items:center;justify-content:space-between;background:var(--surf);position:sticky;top:0;z-index:1}
+.point-list-item{padding:9px 13px;border-bottom:1px solid var(--brd);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:9px}
+.point-list-item:hover{background:rgba(52,211,122,.03)}
+.point-list-item.active{background:var(--adim);border-left:2.5px solid var(--acc)}
+
+/* ── SCORE ─────────────────────────────────────────── */
+.score-display{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:13px;font-weight:500}
+.legend{display:flex;gap:13px;align-items:center;font-size:12px;color:var(--tx2);flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px}
+
+/* ── MONITORING ────────────────────────────────────── */
+.mon-point-card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);overflow:hidden;transition:border-color .2s}
+.mon-point-card:hover{border-color:var(--brd2)}
+.mon-point-header{padding:12px 14px;border-bottom:1px solid var(--brd);display:flex;align-items:flex-start;gap:10px}
+.mon-point-icon{width:33px;height:33px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.mon-point-body{padding:12px 14px}
+.mon-laudo-row{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:6px;background:var(--surf2);border:1px solid var(--brd);margin-bottom:7px;cursor:pointer;transition:border-color .2s}
+.mon-laudo-row:hover{border-color:var(--brd2)}
+.mon-laudo-row.nc{border-left:3px solid var(--dng)}
+.mon-laudo-row.ok{border-left:3px solid var(--acc)}
+.mon-laudo-row.alerta{border-left:3px solid var(--wrn)}
+.param-row{display:grid;grid-template-columns:1fr 80px 80px 80px 70px;gap:7px;align-items:center;padding:7px 0;border-bottom:1px solid var(--brd);font-size:12px}
+.param-row:last-child{border-bottom:none}
+.param-row.header{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);font-weight:700}
+.laudo-detail-header{padding:16px 20px;border-bottom:1px solid var(--brd)}
+.laudo-num{font-family:var(--mono);font-size:11px;color:var(--tx2);margin-bottom:4px;letter-spacing:.5px}
+.params-table-wrap{padding:16px 20px}
+.detail-section{background:var(--surf3);border-radius:var(--r);padding:13px;border:1px solid var(--brd);margin-bottom:11px}
+.detail-section-title{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:10px;display:flex;align-items:center;gap:5px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--brd);font-size:12.5px}
+.detail-row:last-child{border-bottom:none}
+.detail-key{color:var(--tx2)}
+.detail-val{font-weight:500;font-family:var(--mono);font-size:12px}
+.mon-tabs{display:flex;gap:0;border-bottom:1px solid var(--brd);background:var(--surf)}
+.mon-tab{background:none;border:none;border-bottom:2px solid transparent;padding:11px 13px;font-family:var(--font);font-size:12.5px;font-weight:500;color:var(--tx2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.mon-tab:hover{color:var(--tx)}
+.mon-tab.active{color:var(--acc);border-bottom-color:var(--acc)}
+.mon-tab-content{display:none}
+.mon-tab-content.active{display:block}
+.conformity-gauge{display:flex;align-items:center;gap:13px;padding:13px;background:var(--surf);border-radius:7px;border:1px solid var(--brd);margin-bottom:11px}
+.gauge-circle{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:700;flex-shrink:0}
+
+/* ── IMPORT ────────────────────────────────────────── */
+.import-dropzone{border:2px dashed var(--brd2);border-radius:var(--rl);padding:42px 26px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;position:relative;background:var(--surf)}
+.import-dropzone:hover,.import-dropzone.dragover{border-color:var(--acc);background:var(--adim)}
+.import-dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.import-step{display:none}
+.import-step.active{display:block}
+.step-indicator{display:flex;align-items:center;gap:0;margin-bottom:22px}
+.step-dot{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--tx3);transition:color .2s}
+.step-dot.active{color:var(--acc)}
+.step-dot.done{color:var(--tx2)}
+.step-circle{width:25px;height:25px;border-radius:50%;border:2px solid var(--brd2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:var(--mono);transition:all .2s;flex-shrink:0}
+.step-dot.active .step-circle{border-color:var(--acc);background:var(--adim);color:var(--acc)}
+.step-dot.done .step-circle{border-color:var(--tx2);background:var(--surf3);color:var(--tx2)}
+.step-line{flex:1;height:1px;background:var(--brd2);margin:0 7px}
+.raw-preview{background:var(--surf3);border:1px solid var(--brd);border-radius:var(--r);padding:13px;font-family:var(--mono);font-size:11px;color:var(--tx2);line-height:1.7;max-height:175px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.ai-thinking{display:flex;align-items:center;gap:14px;padding:26px;background:var(--surf3);border-radius:var(--rl);border:1px solid var(--brd);margin:18px 0}
+.ai-spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--brd2);border-top-color:var(--acc);animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.field-card{background:var(--surf3);border:1px solid var(--brd);border-radius:var(--r);padding:12px 13px;transition:border-color .15s}
+.field-card.changed{border-color:var(--wrn)}
+.field-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--tx2);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between}
+.field-input{background:var(--surf);border:1px solid var(--brd2);border-radius:5px;padding:7px 10px;font-family:var(--font);font-size:13px;color:var(--tx);outline:none;width:100%;transition:border-color .2s}
+.field-input:focus{border-color:var(--acc)}
+.confidence-bar{height:3px;border-radius:3px;background:var(--brd);overflow:hidden;margin-top:7px}
+.confidence-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.param-review-table{width:100%;border-collapse:collapse}
+.param-review-table th{padding:7px 10px;text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);border-bottom:1px solid var(--brd);background:var(--surf)}
+.param-review-table td{padding:8px 10px;border-bottom:1px solid var(--brd);font-size:12.5px;vertical-align:middle}
+.param-review-table tr:last-child td{border-bottom:none}
+.param-review-table tr:hover td{background:rgba(52,211,122,.02)}
+.edit-inline{background:var(--surf);border:1px solid var(--brd2);border-radius:4px;padding:4px 7px;font-family:var(--mono);font-size:12px;color:var(--tx);outline:none;width:80px;text-align:center;transition:border-color .2s}
+.edit-inline:focus{border-color:var(--acc)}
+.edit-inline.wide{width:130px;text-align:left;font-family:var(--font)}
+.status-toggle{display:inline-flex;border-radius:20px;overflow:hidden;border:1px solid var(--brd2);font-size:10px}
+.status-toggle button{background:none;border:none;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;transition:all .15s;font-family:var(--mono);color:var(--tx3)}
+.status-toggle button.sel-ok{background:var(--adim);color:var(--acc)}
+.status-toggle button.sel-alerta{background:var(--wdim);color:var(--wrn)}
+.status-toggle button.sel-nc{background:var(--ddim);color:var(--dng)}
+.import-success{text-align:center;padding:34px 22px}
+.import-success .success-icon{font-size:48px;margin-bottom:13px;animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.add-param-import-btn{width:100%;background:none;border:1px dashed var(--brd2);border-radius:6px;padding:7px;color:var(--tx2);font-family:var(--font);font-size:12px;cursor:pointer;margin-top:7px;transition:all .15s}
+.add-param-import-btn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* ── PROGRAMS ──────────────────────────────────────── */
+.prog-card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--rl);overflow:hidden;transition:border-color .2s,box-shadow .2s;cursor:pointer}
+.prog-card:hover{border-color:var(--brd2);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.prog-card-banner{height:4px;width:100%}
+.prog-card-body{padding:15px 17px}
+.prog-tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;padding:3px 9px;border-radius:20px;margin-bottom:9px}
+.prog-title{font-family:var(--serif);font-size:15px;letter-spacing:-.2px;margin-bottom:6px;line-height:1.3}
+.prog-stat{text-align:center;padding:9px 11px;background:var(--surf3);border-radius:6px;border:1px solid var(--brd);flex:1}
+.prog-stat-value{font-family:var(--mono);font-size:18px;font-weight:500;line-height:1}
+.prog-stat-label{font-size:9.5px;color:var(--tx2);margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+.report-builder{display:grid;grid-template-columns:260px 1fr;gap:0;border:1px solid var(--brd);border-radius:var(--rl);overflow:hidden;background:var(--surf);min-height:560px}
+.report-sidebar{border-right:1px solid var(--brd);overflow-y:auto;max-height:72vh;background:var(--surf2)}
+.report-main{overflow-y:auto;max-height:72vh}
+.sidebar-section{padding:12px 14px;border-bottom:1px solid var(--brd)}
+.sidebar-section-title{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:9px;display:flex;align-items:center;gap:5px}
+.section-toggle-item{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:6px;cursor:pointer;transition:background .15s;font-size:12px;font-weight:500;margin-bottom:2px}
+.section-toggle-item:hover{background:rgba(255,255,255,.03)}
+.toggle-switch{width:25px;height:14px;background:var(--brd2);border-radius:7px;position:relative;cursor:pointer;transition:background .15s;flex-shrink:0}
+.toggle-switch.on{background:var(--acc)}
+.toggle-switch::after{content:'';position:absolute;width:10px;height:10px;background:#fff;border-radius:50%;top:2px;left:2px;transition:transform .15s}
+.toggle-switch.on::after{transform:translateX(11px)}
+.color-picker-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}
+.color-swatch{width:21px;height:21px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;flex-shrink:0}
+.color-swatch:hover{transform:scale(1.15)}
+.color-swatch.sel{border-color:var(--tx);transform:scale(1.1)}
+.report-preview{padding:26px 34px;background:var(--surf3);min-height:100%}
+.report-section-block{margin-bottom:24px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.report-section-heading{font-family:var(--serif);font-size:16px;letter-spacing:-.2px;border-bottom:2px solid var(--brd);padding-bottom:7px;margin-bottom:13px;display:flex;align-items:center;gap:9px}
+.report-kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:13px}
+.report-kpi-box{background:var(--surf);border:1px solid var(--brd);border-radius:7px;padding:12px;text-align:center}
+.report-kpi-val{font-family:var(--mono);font-size:21px;font-weight:500;line-height:1;margin-bottom:3px}
+.report-kpi-lbl{font-size:9.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px}
+.report-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:7px}
+.report-table th{padding:7px 9px;text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);border-bottom:1px solid var(--brd);background:var(--surf)}
+.report-table td{padding:8px 9px;border-bottom:1px solid var(--brd);vertical-align:middle}
+.report-table tr:last-child td{border-bottom:none}
+.report-ai-section{background:linear-gradient(135deg,rgba(167,139,250,.07),rgba(96,165,250,.07));border:1px solid rgba(167,139,250,.16);border-radius:9px;padding:14px 17px;font-size:12.5px;line-height:1.8;color:var(--tx2);margin-bottom:11px;min-height:70px}
+.mini-spinner{width:17px;height:17px;border-radius:50%;border:2px solid rgba(167,139,250,.3);border-top-color:var(--pur);animation:spin .7s linear infinite;flex-shrink:0}
+.checkbox-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.checkbox-item{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:6px;border:1px solid var(--brd2);cursor:pointer;transition:all .15s;font-size:12px;background:var(--surf3)}
+.checkbox-item:hover{border-color:var(--acc)}
+.checkbox-item.checked{border-color:var(--acc);background:var(--adim);color:var(--acc)}
+.checkbox-item input{display:none}
+
+/* ── SCROLLBAR ─────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--tx3)}
+
+/* ── RESPONSIVE ────────────────────────────────────── */
+@media(max-width:1080px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.report-builder{grid-template-columns:1fr}}
+@media(max-width:880px){:root{--sidebar:52px}.sb-logo-text,.nav-item span:not(.ni-icon),.sb-group-label,.pl-text,.sb-footer{display:none}.nav-item{padding:10px 0;justify-content:center}.nav-item .ni-icon{width:auto}.sb-logo{padding:13px;justify-content:center}}
+@media(max-width:640px){.two-col,.three-col{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:1}.split-layout{grid-template-columns:1fr}}
+input[type=date]{color-scheme:dark}
 </style>
 </head>
 <body>
+<div class="shell">
 
-<!-- HEADER -->
-<header>
-  <div class="logo">
-    <div class="logo-icon">🌿</div>
-    <div class="logo-text">SGA <span>AIC</span></div>
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-mark">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 2C6.5 2 4 5.5 4 9C4 13.5 7.5 17 10 18.5C12.5 17 16 13.5 16 9C16 5.5 13.5 2 10 2Z" stroke="rgba(255,255,255,.9)" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="10" cy="9.5" r="2.8" fill="rgba(255,255,255,.85)"/>
+        <line x1="10" y1="2" x2="10" y2="6.7" stroke="rgba(255,255,255,.65)" stroke-width="1.3"/>
+        <line x1="10" y1="12.3" x2="10" y2="18.5" stroke="rgba(255,255,255,.65)" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="sb-logo-text">
+      SGA · AIC
+      <small>Hidrobr Engenharia</small>
+    </div>
   </div>
-  <div class="header-divider"></div>
-  <nav class="header-nav">
-    <button class="nav-btn active" onclick="setView('dashboard', this)">📊 <span>Dashboard</span></button>
-    <button class="nav-btn" onclick="setView('matrix', this)">⚡ <span>Matriz AIC</span></button>
-    <button class="nav-btn" onclick="setView('controls', this)">🛡️ <span>Controles</span></button>
-    <button class="nav-btn" onclick="setView('monitoring', this)">🔬 <span>Monitoramento</span></button>
-    <button class="nav-btn" onclick="setView('import', this)">📥 <span>Importar Laudo</span></button>
-    <button class="nav-btn" onclick="setView('programs', this)">🌿 <span>Programas</span></button>
-    <button class="nav-btn" onclick="setView('reports', this)">📋 <span>Relatórios</span></button>
-  </nav>
-  <div class="header-actions">
-    <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Exportar</button>
+
+  <div class="sb-group">
+    <div class="sb-group-label">Visão Geral</div>
+    <button class="nav-item active" onclick="setView('dashboard',this)">
+      <span class="ni-icon">📊</span><span>Dashboard</span>
+    </button>
+
+    <div class="sb-group-label" style="margin-top:16px">Avaliação</div>
+    <button class="nav-item" onclick="setView('matrix',this)">
+      <span class="ni-icon">⚡</span><span>Matriz AIC</span>
+    </button>
+    <button class="nav-item" onclick="setView('controls',this)">
+      <span class="ni-icon">🛡️</span><span>Controles</span>
+    </button>
+
+    <div class="sb-group-label" style="margin-top:16px">Monitoramento</div>
+    <button class="nav-item" onclick="setView('monitoring',this)">
+      <span class="ni-icon">🔬</span><span>Monitoramento</span>
+    </button>
+    <button class="nav-item" onclick="setView('import',this)">
+      <span class="ni-icon">📥</span><span>Importar Laudo</span>
+    </button>
+
+    <div class="sb-group-label" style="margin-top:16px">Conformidade</div>
+    <button class="nav-item" onclick="setView('programs',this)">
+      <span class="ni-icon">🌿</span><span>Programas</span>
+    </button>
+    <button class="nav-item" onclick="setView('reports',this)">
+      <span class="ni-icon">📋</span><span>Relatórios</span>
+    </button>
+  </div>
+
+  <div class="sb-footer">
+    <a class="sb-product-link" href="https://fredcviana.github.io/projflow/" target="_blank">
+      <div class="pl-dot">P</div>
+      <div class="pl-text">Proj·Flow<small>Gestão de Projetos</small></div>
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbarTitle"><span>Dashboard</span></div>
+    <div class="topbar-spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ CSV</button>
     <button class="btn btn-primary btn-sm" onclick="openModal('aspectModal')">+ Novo Aspecto</button>
   </div>
-</header>
 
-<div class="app-container">
+  <div class="page-content" id="app-container">
 
-  <!-- DASHBOARD VIEW -->
+
+  <!-- ── DASHBOARD ──────────────────────────────────────────────── -->
   <div class="view active" id="view-dashboard">
     <div class="dashboard-hero">
       <div class="hero-tag">🌱 Sistema de Gestão Ambiental</div>
-      <h1 class="hero-title">Matriz de <em>Aspectos, Impactos</em><br>e Controles Ambientais</h1>
-      <p class="hero-sub">Gerencie aspectos ambientais de processos industriais, avalie significância de impactos e monitore eficácia de controles operacionais.</p>
+      <h1 class="hero-title">Gestão de <em>Aspectos, Impactos</em><br>e Controles Ambientais</h1>
+      <p class="hero-sub">Matriz AIC · Monitoramento analítico · Laudos · Programas · Relatórios anuais de desempenho</p>
     </div>
-
     <div class="kpi-grid" id="kpiGrid"></div>
-
-    <div class="two-col">
+    <div class="two-col" style="margin-bottom:14px">
       <div class="card">
         <div class="card-header">
           <div class="card-title">⚠️ Distribuição por Nível de Risco</div>
           <div class="legend">
-            <div class="legend-item"><div class="dot" style="background:#f85149"></div>Alto</div>
-            <div class="legend-item"><div class="dot" style="background:#d29922"></div>Médio</div>
-            <div class="legend-item"><div class="dot" style="background:#2da44e"></div>Baixo</div>
+            <div class="legend-item"><div class="dot" style="background:#f87171"></div>Alto</div>
+            <div class="legend-item"><div class="dot" style="background:#fbbf24"></div>Médio</div>
+            <div class="legend-item"><div class="dot" style="background:#34d37a"></div>Baixo</div>
           </div>
         </div>
         <div class="card-body" id="riskDistribution"></div>
       </div>
-
       <div class="card">
         <div class="card-header">
           <div class="card-title">🎯 Aspectos com Maior Significância</div>
@@ -1714,578 +474,287 @@
         <div class="card-body" id="topAspects"></div>
       </div>
     </div>
-
     <div class="three-col">
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">📊 Por Fase</div>
-        </div>
+        <div class="card-header"><div class="card-title">📊 Por Fase</div></div>
         <div class="card-body" id="byPhase"></div>
       </div>
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">🔄 Status dos Controles</div>
-        </div>
+        <div class="card-header"><div class="card-title">🔄 Status dos Controles</div></div>
         <div class="card-body" id="controlStatus"></div>
       </div>
       <div class="card">
-        <div class="card-header">
-          <div class="card-title">📅 Últimas Atualizações</div>
-        </div>
+        <div class="card-header"><div class="card-title">📅 Últimas Atualizações</div></div>
         <div class="card-body" id="recentUpdates"></div>
       </div>
     </div>
   </div>
 
-  <!-- MATRIX VIEW -->
+  <!-- ── MATRIX ──────────────────────────────────────────────────── -->
   <div class="view" id="view-matrix">
     <div class="section-header">
-      <div>
-        <div class="section-title">Matriz AIC</div>
-        <div class="section-sub">Aspectos · Impactos · Controles — avaliação de significância</div>
-      </div>
+      <div><div class="section-title">Matriz AIC</div><div class="section-sub">Aspectos · Impactos · Controles — avaliação de significância</div></div>
       <button class="btn btn-primary" onclick="openModal('aspectModal')">+ Novo Aspecto</button>
     </div>
     <div class="card">
       <div class="tab-list">
-        <button class="tab-btn active" onclick="setTab('lista', this)">Lista Completa</button>
-        <button class="tab-btn" onclick="setTab('heatmap', this)">Mapa de Calor</button>
-        <button class="tab-btn" onclick="setTab('significancia', this)">Significância</button>
+        <button class="tab-btn active" onclick="setTab('lista',this)">Lista Completa</button>
+        <button class="tab-btn" onclick="setTab('heatmap',this)">Mapa de Calor</button>
+        <button class="tab-btn" onclick="setTab('significancia',this)">Significância</button>
       </div>
-
-      <!-- Lista Tab -->
       <div class="tab-content active" id="tab-lista">
         <div class="filter-bar">
-          <input type="text" class="search-input" placeholder="🔍 Buscar aspecto ou impacto..." id="searchInput" oninput="renderMatrix()">
+          <input class="search-input" placeholder="🔍 Buscar aspecto ou impacto..." id="searchInput" oninput="renderMatrix()">
           <select class="filter-select" id="filterFase" onchange="renderMatrix()">
             <option value="">Todas as fases</option>
-            <option>Operação</option>
-            <option>Manutenção</option>
-            <option>Emergência</option>
-            <option>Encerramento</option>
+            <option>Operação</option><option>Manutenção</option><option>Emergência</option><option>Encerramento</option>
           </select>
           <select class="filter-select" id="filterRisco" onchange="renderMatrix()">
             <option value="">Todos os riscos</option>
-            <option value="A">Alto</option>
-            <option value="M">Médio</option>
-            <option value="B">Baixo</option>
-            <option value="T">Trivial</option>
+            <option value="A">Alto</option><option value="M">Médio</option><option value="B">Baixo</option><option value="T">Trivial</option>
           </select>
           <select class="filter-select" id="filterMeio" onchange="renderMatrix()">
             <option value="">Todos os meios</option>
-            <option>Solo</option>
-            <option>Água</option>
-            <option>Ar</option>
-            <option>Biota</option>
-            <option>Saúde</option>
-            <option>Comunidade</option>
+            <option>Solo</option><option>Água</option><option>Ar</option><option>Biota</option><option>Saúde</option>
           </select>
           <div class="filter-spacer"></div>
-          <div class="legend">
-            <span style="font-size:11px; color: var(--text2);" id="matrixCount">0 aspectos</span>
-          </div>
+          <span id="matrixCount" style="font-size:11px;color:var(--tx2)"></span>
         </div>
-        <div class="matrix-wrap">
+        <div style="overflow-x:auto">
           <table class="matrix-table">
-            <thead>
-              <tr>
-                <th>Fase</th>
-                <th>Aspecto Ambiental</th>
-                <th>Impacto Ambiental</th>
-                <th>Meio</th>
-                <th>P</th><th>M</th><th>S</th>
-                <th>Score</th>
-                <th>Significância</th>
-                <th>Controles</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Fase</th><th>Aspecto</th><th>Impacto</th><th>Meio</th><th>P</th><th>M</th><th>S</th><th>Score</th><th>Nível</th><th>Controles</th><th></th></tr></thead>
             <tbody id="matrixBody"></tbody>
           </table>
         </div>
         <div class="pagination" id="pagination"></div>
       </div>
-
-      <!-- Heatmap Tab -->
       <div class="tab-content" id="tab-heatmap">
         <div class="card-body">
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:32px; align-items:start;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start">
             <div>
-              <div class="detail-section-title" style="margin-bottom:12px;">🎨 Matriz de Significância (P × M × S)</div>
-              <div style="display:flex; gap:8px; align-items:flex-start;">
-                <div style="font-size:11px; color:var(--text2); writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg); padding:4px 0; letter-spacing:0.5px;">PROBABILIDADE →</div>
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:12px">🎨 Matriz P × M (S=3)</div>
+              <div style="display:flex;gap:6px;align-items:flex-start">
+                <div style="font-size:10px;color:var(--tx2);writing-mode:vertical-rl;transform:rotate(180deg);padding:4px 0;letter-spacing:.5px">PROBABILIDADE →</div>
                 <div>
-                  <div style="display:flex; gap:4px; margin-bottom:4px;">
-                    <div style="width:36px;"></div>
-                    <div style="display:grid; grid-template-columns: repeat(5, 36px); gap:4px; text-align:center;">
-                      <div style="font-size:10px; color:var(--text2);">1</div>
-                      <div style="font-size:10px; color:var(--text2);">2</div>
-                      <div style="font-size:10px; color:var(--text2);">3</div>
-                      <div style="font-size:10px; color:var(--text2);">4</div>
-                      <div style="font-size:10px; color:var(--text2);">5</div>
+                  <div style="display:flex;gap:4px;margin-bottom:4px">
+                    <div style="width:32px"></div>
+                    <div style="display:grid;grid-template-columns:repeat(5,32px);gap:4px;text-align:center">
+                      <div style="font-size:10px;color:var(--tx2)">1</div><div style="font-size:10px;color:var(--tx2)">2</div><div style="font-size:10px;color:var(--tx2)">3</div><div style="font-size:10px;color:var(--tx2)">4</div><div style="font-size:10px;color:var(--tx2)">5</div>
                     </div>
                   </div>
-                  <div id="heatmapGrid" style="display:flex; flex-direction:column; gap:4px;"></div>
-                  <div style="text-align:center; margin-top:8px; font-size:11px; color:var(--text2); letter-spacing:0.5px;">MAGNITUDE →</div>
+                  <div id="heatmapGrid" style="display:flex;flex-direction:column;gap:4px"></div>
+                  <div style="text-align:center;margin-top:7px;font-size:10px;color:var(--tx2);letter-spacing:.5px">MAGNITUDE →</div>
                 </div>
               </div>
             </div>
             <div>
-              <div class="detail-section-title" style="margin-bottom:16px;">📊 Legenda e Interpretação</div>
-              <div style="display:flex; flex-direction:column; gap:10px;">
-                <div style="display:flex; align-items:center; gap:12px; padding:10px; background:var(--danger-dim); border-radius:8px; border:1px solid rgba(248,81,73,0.2);">
-                  <div style="font-size:20px;">🔴</div>
-                  <div><div style="font-weight:600; color:var(--danger); font-size:13px;">ALTO (Score ≥ 36)</div><div style="font-size:12px; color:var(--text2); margin-top:2px;">Ação imediata obrigatória. Requer plano de controle prioritário.</div></div>
-                </div>
-                <div style="display:flex; align-items:center; gap:12px; padding:10px; background:var(--warn-dim); border-radius:8px; border:1px solid rgba(210,153,34,0.2);">
-                  <div style="font-size:20px;">🟡</div>
-                  <div><div style="font-weight:600; color:var(--warn); font-size:13px;">MÉDIO (Score 16–35)</div><div style="font-size:12px; color:var(--text2); margin-top:2px;">Monitoramento e controles mitigatórios recomendados.</div></div>
-                </div>
-                <div style="display:flex; align-items:center; gap:12px; padding:10px; background:var(--accent-dim); border-radius:8px; border:1px solid rgba(45,164,78,0.2);">
-                  <div style="font-size:20px;">🟢</div>
-                  <div><div style="font-weight:600; color:var(--accent2); font-size:13px;">BAIXO (Score 6–15)</div><div style="font-size:12px; color:var(--text2); margin-top:2px;">Controles padrão suficientes. Revisão periódica.</div></div>
-                </div>
-                <div style="display:flex; align-items:center; gap:12px; padding:10px; background:var(--info-dim); border-radius:8px; border:1px solid rgba(56,139,253,0.2);">
-                  <div style="font-size:20px;">🔵</div>
-                  <div><div style="font-weight:600; color:var(--info); font-size:13px;">TRIVIAL (Score 1–5)</div><div style="font-size:12px; color:var(--text2); margin-top:2px;">Significância desprezível. Registro e revisão anual.</div></div>
-                </div>
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:14px">Legenda</div>
+              <div style="display:flex;flex-direction:column;gap:9px">
+                <div style="display:flex;align-items:center;gap:11px;padding:10px;background:var(--ddim);border-radius:8px;border:1px solid rgba(248,113,113,.2)"><div style="font-size:18px">🔴</div><div><div style="font-weight:600;color:var(--dng);font-size:12.5px">ALTO (Score ≥ 36)</div><div style="font-size:11.5px;color:var(--tx2);margin-top:2px">Ação imediata obrigatória.</div></div></div>
+                <div style="display:flex;align-items:center;gap:11px;padding:10px;background:var(--wdim);border-radius:8px;border:1px solid rgba(251,191,36,.2)"><div style="font-size:18px">🟡</div><div><div style="font-weight:600;color:var(--wrn);font-size:12.5px">MÉDIO (Score 16–35)</div><div style="font-size:11.5px;color:var(--tx2);margin-top:2px">Monitoramento e controles recomendados.</div></div></div>
+                <div style="display:flex;align-items:center;gap:11px;padding:10px;background:var(--adim);border-radius:8px;border:1px solid rgba(52,211,122,.2)"><div style="font-size:18px">🟢</div><div><div style="font-weight:600;color:var(--acc);font-size:12.5px">BAIXO (Score 6–15)</div><div style="font-size:11.5px;color:var(--tx2);margin-top:2px">Controles padrão suficientes.</div></div></div>
+                <div style="display:flex;align-items:center;gap:11px;padding:10px;background:var(--idim);border-radius:8px;border:1px solid rgba(96,165,250,.2)"><div style="font-size:18px">🔵</div><div><div style="font-weight:600;color:var(--inf);font-size:12.5px">TRIVIAL (Score 1–5)</div><div style="font-size:11.5px;color:var(--tx2);margin-top:2px">Significância desprezível.</div></div></div>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      <!-- Significância Tab -->
       <div class="tab-content" id="tab-significancia">
-        <div class="card-body">
-          <div id="significanciaContent"></div>
-        </div>
+        <div class="card-body"><div id="significanciaContent"></div></div>
       </div>
     </div>
   </div>
 
-  <!-- CONTROLS VIEW -->
+  <!-- ── CONTROLS ─────────────────────────────────────────────────── -->
   <div class="view" id="view-controls">
     <div class="section-header">
-      <div>
-        <div class="section-title">Controles Ambientais</div>
-        <div class="section-sub">Medidas preventivas, mitigatórias e compensatórias</div>
-      </div>
+      <div><div class="section-title">Controles Ambientais</div><div class="section-sub">Medidas preventivas, mitigatórias e compensatórias</div></div>
       <button class="btn btn-primary" onclick="openModal('controlModal')">+ Novo Controle</button>
     </div>
-    <div id="controlsGrid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:16px;"></div>
+    <div id="controlsGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"></div>
   </div>
 
-  <!-- MONITORING VIEW -->
+  <!-- ── MONITORING ────────────────────────────────────────────────── -->
   <div class="view" id="view-monitoring">
     <div class="section-header">
-      <div>
-        <div class="section-title">Monitoramento Ambiental</div>
-        <div class="section-sub">Pontos de monitoramento · Laudos analíticos · Conformidade com padrões</div>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-ghost btn-sm" onclick="openModal('monPointModal')">+ Novo Ponto</button>
+      <div><div class="section-title">Monitoramento Ambiental</div><div class="section-sub">Pontos · Laudos analíticos · Conformidade · Histórico</div></div>
+      <div style="display:flex;gap:7px">
+        <button class="btn btn-ghost btn-sm" onclick="openModal('monPointModal')">+ Ponto</button>
         <button class="btn btn-primary btn-sm" onclick="openLaudoModal()">+ Inserir Laudo</button>
       </div>
     </div>
-
-    <!-- KPIs de monitoramento -->
-    <div class="kpi-grid" id="monKpiGrid" style="margin-bottom:20px;"></div>
-
-    <!-- Tabs do módulo -->
+    <div class="kpi-grid" id="monKpiGrid" style="margin-bottom:16px"></div>
     <div class="card">
       <div class="mon-tabs">
-        <button class="mon-tab active" onclick="setMonTab('pontos', this)">📍 Pontos de Monitoramento</button>
-        <button class="mon-tab" onclick="setMonTab('laudos', this)">📄 Laudos Analíticos</button>
-        <button class="mon-tab" onclick="setMonTab('conformidade', this)">✅ Conformidade</button>
-        <button class="mon-tab" onclick="setMonTab('historico', this)">📈 Histórico</button>
+        <button class="mon-tab active" onclick="setMonTab('monPontos',this)">📍 Pontos</button>
+        <button class="mon-tab" onclick="setMonTab('monLaudos',this)">📄 Laudos</button>
+        <button class="mon-tab" onclick="setMonTab('monConf',this)">✅ Conformidade</button>
+        <button class="mon-tab" onclick="setMonTab('monHist',this)">📈 Histórico</button>
       </div>
-
-      <!-- TAB: Pontos -->
-      <div class="mon-tab-content active" id="montab-pontos">
-        <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <input type="text" class="search-input" placeholder="🔍 Buscar ponto..." id="monSearchPonto" oninput="renderMonPontos()">
+      <div class="mon-tab-content active" id="montab-monPontos">
+        <div class="filter-bar">
+          <input class="search-input" placeholder="🔍 Buscar ponto..." id="monSearchPonto" oninput="renderMonPontos()">
           <select class="filter-select" id="monFilterMidia" onchange="renderMonPontos()">
             <option value="">Todas as mídias</option>
-            <option>Água superficial</option>
-            <option>Água subterrânea</option>
-            <option>Efluente</option>
-            <option>Ar</option>
-            <option>Solo</option>
-            <option>Ruído</option>
-            <option>Sedimento</option>
-          </select>
-          <select class="filter-select" id="monFilterStatus" onchange="renderMonPontos()">
-            <option value="">Todos os status</option>
-            <option>Ativo</option>
-            <option>Inativo</option>
-            <option>Suspenso</option>
+            <option>Água superficial</option><option>Água subterrânea</option><option>Efluente</option><option>Ar</option><option>Solo</option><option>Ruído</option>
           </select>
           <div class="filter-spacer"></div>
-          <span id="monPontosCount" style="font-size:12px; color:var(--text2);">0 pontos</span>
+          <span id="monPontosCount" style="font-size:11px;color:var(--tx2)"></span>
         </div>
-        <div id="monPontosGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; padding:20px;"></div>
+        <div id="monPontosGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:16px"></div>
       </div>
-
-      <!-- TAB: Laudos -->
-      <div class="mon-tab-content" id="montab-laudos">
-        <div class="split-layout" style="border:none; border-radius:0;">
+      <div class="mon-tab-content" id="montab-monLaudos">
+        <div class="split-layout" style="border:none;border-radius:0">
           <div class="split-left">
-            <div class="split-left-header">
-              <span>Pontos</span>
-              <span id="laudosPontosCount" style="font-family:'DM Mono',monospace; font-size:11px;">0</span>
-            </div>
+            <div class="split-left-header">Pontos <span id="laudosPontosCount" style="font-family:var(--mono);font-size:11px">0</span></div>
             <div id="laudosPontosList"></div>
           </div>
           <div class="split-right">
-            <div id="laudosDetail">
-              <div class="empty-state">
-                <div class="empty-icon">📄</div>
-                <div class="empty-title">Selecione um ponto</div>
-                <div class="empty-sub">Clique em um ponto à esquerda para ver seus laudos analíticos.</div>
-              </div>
-            </div>
+            <div id="laudosDetail"><div class="empty-state"><div class="empty-icon">📄</div><div class="empty-title">Selecione um ponto</div></div></div>
           </div>
         </div>
       </div>
-
-      <!-- TAB: Conformidade -->
-      <div class="mon-tab-content" id="montab-conformidade">
-        <div style="padding:20px;">
-          <div id="conformidadeContent"></div>
-        </div>
+      <div class="mon-tab-content" id="montab-monConf">
+        <div class="card-body"><div id="conformidadeContent"></div></div>
       </div>
-
-      <!-- TAB: Histórico -->
-      <div class="mon-tab-content" id="montab-historico">
-        <div style="padding:20px;">
-          <div style="margin-bottom:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-            <select class="filter-select" id="histPonto" onchange="renderHistorico()" style="min-width:200px;">
-              <option value="">Selecionar ponto...</option>
-            </select>
-            <select class="filter-select" id="histParam" onchange="renderHistorico()">
-              <option value="">Selecionar parâmetro...</option>
-            </select>
+      <div class="mon-tab-content" id="montab-monHist">
+        <div class="card-body">
+          <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <select class="filter-select" id="histPonto" style="min-width:200px"><option value="">Selecionar ponto...</option></select>
+            <select class="filter-select" id="histParam"><option value="">Selecionar parâmetro...</option></select>
           </div>
-          <div id="historicoContent">
-            <div class="empty-state">
-              <div class="empty-icon">📈</div>
-              <div class="empty-title">Selecione um ponto e parâmetro</div>
-              <div class="empty-sub">Visualize a série histórica de dados analíticos com linha de referência do padrão legal.</div>
-            </div>
-          </div>
+          <div id="historicoContent"><div class="empty-state"><div class="empty-icon">📈</div><div class="empty-title">Selecione um ponto e parâmetro</div></div></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- IMPORT VIEW -->
+  <!-- ── IMPORT ────────────────────────────────────────────────────── -->
   <div class="view" id="view-import">
     <div class="section-header">
-      <div>
-        <div class="section-title">Importar Laudo Analítico</div>
-        <div class="section-sub">Extração automática via IA · Revisão humana · Confirmação antes de salvar</div>
-      </div>
+      <div><div class="section-title">Importar Laudo Analítico</div><div class="section-sub">Extração automática via IA · Revisão humana · Confirmação antes de salvar</div></div>
       <span class="badge-ai">✦ IA powered</span>
     </div>
-
-    <!-- Step indicator -->
     <div class="step-indicator" id="importStepIndicator">
-      <div class="step-dot active" id="stepDot1">
-        <div class="step-circle">1</div>
-        <span>Carregar arquivo</span>
-      </div>
+      <div class="step-dot active" id="stepDot1"><div class="step-circle">1</div><span>Carregar</span></div>
       <div class="step-line"></div>
-      <div class="step-dot" id="stepDot2">
-        <div class="step-circle">2</div>
-        <span>Extração IA</span>
-      </div>
+      <div class="step-dot" id="stepDot2"><div class="step-circle">2</div><span>Extração IA</span></div>
       <div class="step-line"></div>
-      <div class="step-dot" id="stepDot3">
-        <div class="step-circle">3</div>
-        <span>Revisar dados</span>
-      </div>
+      <div class="step-dot" id="stepDot3"><div class="step-circle">3</div><span>Revisar</span></div>
       <div class="step-line"></div>
-      <div class="step-dot" id="stepDot4">
-        <div class="step-circle">4</div>
-        <span>Confirmar</span>
-      </div>
+      <div class="step-dot" id="stepDot4"><div class="step-circle">4</div><span>Confirmar</span></div>
     </div>
-
-    <!-- STEP 1: Upload -->
     <div class="import-step active" id="importStep1">
-      <div class="two-col" style="gap:20px;">
+      <div class="two-col">
         <div>
           <div class="import-dropzone" id="importDropzone">
-            <input type="file" id="importFileInput" accept=".pdf,.txt,.csv,.html,.htm" onchange="handleImportFile(this.files[0])">
-            <div style="font-size:40px; margin-bottom:16px; opacity:.5;">📄</div>
-            <div style="font-size:16px; font-weight:600; margin-bottom:8px;">Arraste o laudo aqui</div>
-            <div style="font-size:13px; color:var(--text2); margin-bottom:16px;">ou clique para selecionar</div>
-            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-              <span style="font-size:11px; background:var(--border); border-radius:4px; padding:3px 8px; color:var(--text2);">PDF</span>
-              <span style="font-size:11px; background:var(--border); border-radius:4px; padding:3px 8px; color:var(--text2);">TXT</span>
-              <span style="font-size:11px; background:var(--border); border-radius:4px; padding:3px 8px; color:var(--text2);">CSV</span>
-              <span style="font-size:11px; background:var(--border); border-radius:4px; padding:3px 8px; color:var(--text2);">HTML</span>
+            <input type="file" id="importFileInput" accept=".pdf,.txt,.csv,.html" onchange="handleImportFile(this.files[0])">
+            <div style="font-size:36px;margin-bottom:14px;opacity:.45">📄</div>
+            <div style="font-size:15px;font-weight:600;margin-bottom:7px">Arraste o laudo aqui</div>
+            <div style="font-size:12px;color:var(--tx2);margin-bottom:14px">ou clique para selecionar · PDF, TXT, CSV, HTML</div>
+            <div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap">
+              <span style="font-size:10.5px;background:var(--surf3);border-radius:4px;padding:2px 8px;color:var(--tx2)">PDF</span>
+              <span style="font-size:10.5px;background:var(--surf3);border-radius:4px;padding:2px 8px;color:var(--tx2)">TXT</span>
+              <span style="font-size:10.5px;background:var(--surf3);border-radius:4px;padding:2px 8px;color:var(--tx2)">CSV</span>
+              <span style="font-size:10.5px;background:var(--surf3);border-radius:4px;padding:2px 8px;color:var(--tx2)">HTML</span>
             </div>
           </div>
-
-          <div style="margin-top:16px; text-align:center; color:var(--text3); font-size:12px;">— ou cole o texto do laudo diretamente —</div>
-
-          <textarea id="importPasteArea" placeholder="Cole aqui o conteúdo do laudo (texto copiado do PDF, e-mail, relatório do laboratório...)" style="margin-top:12px; min-height:120px; width:100%; background:var(--surface); border:1px solid var(--border2); border-radius:8px; padding:14px; font-family:'DM Mono',monospace; font-size:12px; color:var(--text); outline:none; resize:vertical;" oninput="onPasteInput()"></textarea>
-
-          <div style="display:flex; gap:10px; margin-top:14px; justify-content:flex-end;">
-            <button class="btn btn-ghost btn-sm" onclick="loadDemoLaudo()">🧪 Usar laudo de demonstração</button>
+          <div style="margin-top:13px;text-align:center;color:var(--tx3);font-size:12px">— ou cole o texto do laudo —</div>
+          <textarea id="importPasteArea" placeholder="Cole aqui o conteúdo do laudo..." style="margin-top:10px;min-height:110px;background:var(--surf);border:1px solid var(--brd2);border-radius:8px;padding:13px;font-family:var(--mono);font-size:12px;color:var(--tx);outline:none;resize:vertical;width:100%" oninput="onPasteInput()"></textarea>
+          <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" onclick="loadDemoLaudo()">🧪 Laudo demo</button>
             <button class="btn btn-primary" id="btnExtract" onclick="startExtraction()" disabled>✦ Extrair com IA →</button>
           </div>
         </div>
-
-        <div>
-          <div class="card">
-            <div class="card-header"><div class="card-title">💡 Como funciona</div></div>
-            <div class="card-body">
-              <div style="display:flex; flex-direction:column; gap:14px; font-size:13px;">
-                <div style="display:flex; gap:12px; align-items:flex-start;">
-                  <div style="width:28px; height:28px; border-radius:50%; background:var(--accent-dim); color:var(--accent2); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0;">1</div>
-                  <div><strong>Carregue o laudo</strong><div style="color:var(--text2); margin-top:2px; font-size:12px;">PDF, texto simples ou HTML exportado do sistema do laboratório.</div></div>
-                </div>
-                <div style="display:flex; gap:12px; align-items:flex-start;">
-                  <div style="width:28px; height:28px; border-radius:50%; background:var(--accent-dim); color:var(--accent2); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0;">2</div>
-                  <div><strong>IA extrai os dados</strong><div style="color:var(--text2); margin-top:2px; font-size:12px;">Claude lê o laudo e identifica nº do laudo, ponto, laboratório, data, parâmetros, resultados e VMPs.</div></div>
-                </div>
-                <div style="display:flex; gap:12px; align-items:flex-start;">
-                  <div style="width:28px; height:28px; border-radius:50%; background:var(--warn-dim); color:var(--warn); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0;">3</div>
-                  <div><strong>Você revisa tudo</strong><div style="color:var(--text2); margin-top:2px; font-size:12px;">Todos os campos ficam editáveis. A IA indica sua confiança em cada dado. Você corrige o que for necessário.</div></div>
-                </div>
-                <div style="display:flex; gap:12px; align-items:flex-start;">
-                  <div style="width:28px; height:28px; border-radius:50%; background:var(--info-dim); color:var(--info); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0;">4</div>
-                  <div><strong>Confirma e salva</strong><div style="color:var(--text2); margin-top:2px; font-size:12px;">Só após sua aprovação o laudo é inserido no banco de monitoramento.</div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-top:16px;">
-            <div class="card-header"><div class="card-title">📋 Formatos suportados</div></div>
-            <div class="card-body" style="font-size:12px; color:var(--text2); line-height:1.8;">
-              <div>✅ Laudos de laboratórios credenciados (ECOAR, CETEC, BIOAGRI...)</div>
-              <div>✅ Relatórios com tabelas de parâmetros e VMPs</div>
-              <div>✅ Laudos em PDF exportados como texto</div>
-              <div>✅ Texto copiado diretamente do PDF</div>
-              <div>✅ Boletins em formato CSV/planilha</div>
-              <div style="margin-top:8px; color:var(--text3);">ℹ️ PDFs escaneados (imagem) precisam de OCR antes.</div>
-            </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">💡 Como funciona</div></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:13px;font-size:13px">
+            <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:24px;height:24px;border-radius:50%;background:var(--adim);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">1</div><div><strong>Carregue o laudo</strong><div style="color:var(--tx2);font-size:12px;margin-top:2px">PDF, TXT ou texto colado do laboratório</div></div></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:24px;height:24px;border-radius:50%;background:var(--adim);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">2</div><div><strong>IA extrai os dados</strong><div style="color:var(--tx2);font-size:12px;margin-top:2px">Claude identifica parâmetros, resultados e VMPs</div></div></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:24px;height:24px;border-radius:50%;background:var(--wdim);color:var(--wrn);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">3</div><div><strong>Você revisa tudo</strong><div style="color:var(--tx2);font-size:12px;margin-top:2px">Campos editáveis com indicador de confiança</div></div></div>
+            <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:24px;height:24px;border-radius:50%;background:var(--idim);color:var(--inf);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">4</div><div><strong>Confirma e salva</strong><div style="color:var(--tx2);font-size:12px;margin-top:2px">Só após sua aprovação o laudo entra no banco</div></div></div>
           </div>
         </div>
       </div>
     </div>
-
-    <!-- STEP 2: Extracting (AI thinking) -->
     <div class="import-step" id="importStep2">
-      <div class="card">
-        <div class="card-body">
-          <div class="ai-thinking">
-            <div class="ai-spinner"></div>
-            <div>
-              <div style="font-size:15px; font-weight:600; margin-bottom:6px;" id="aiThinkingTitle">Analisando o laudo…</div>
-              <div style="font-size:13px; color:var(--text2);" id="aiThinkingMsg">Identificando cabeçalho, laboratório, parâmetros e VMPs.</div>
-            </div>
-          </div>
-          <div id="rawPreviewWrap" style="display:none;">
-            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; color:var(--text2); margin-bottom:8px;">Texto enviado para análise</div>
-            <div class="raw-preview" id="rawPreviewText"></div>
-          </div>
-        </div>
-      </div>
+      <div class="card"><div class="card-body">
+        <div class="ai-thinking"><div class="ai-spinner"></div><div><div style="font-size:14px;font-weight:600;margin-bottom:5px" id="aiThinkingTitle">Analisando o laudo…</div><div style="font-size:12px;color:var(--tx2)" id="aiThinkingMsg">Identificando cabeçalho e parâmetros.</div></div></div>
+        <div id="rawPreviewWrap" style="display:none"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:7px">Texto enviado</div><div class="raw-preview" id="rawPreviewText"></div></div>
+      </div></div>
     </div>
-
-    <!-- STEP 3: Review -->
     <div class="import-step" id="importStep3">
-      <div class="card" style="margin-bottom:16px;">
-        <div class="card-header">
-          <div class="card-title">🔍 Revisão dos Dados Extraídos</div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span class="badge-ai">✦ extraído por IA</span>
-            <span style="font-size:12px; color:var(--text2);">Edite qualquer campo antes de confirmar</span>
-          </div>
-        </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header"><div class="card-title">🔍 Revisão dos Dados Extraídos</div><div style="display:flex;align-items:center;gap:8px"><span class="badge-ai">✦ extraído por IA</span><span style="font-size:11px;color:var(--tx2)">Edite antes de confirmar</span></div></div>
         <div class="card-body">
-          <!-- Cabeçalho do laudo -->
-          <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text2); margin-bottom:12px; display:flex; align-items:center; gap:8px;">
-            📋 Identificação do Laudo
-            <div id="headerConfScore" style="font-size:10px; color:var(--accent2);"></div>
-          </div>
-          <div class="extraction-grid" id="extractionHeaderGrid"></div>
-
-          <!-- Vinculação ao ponto cadastrado -->
-          <div style="background:var(--warn-dim); border:1px solid rgba(210,153,34,.25); border-radius:8px; padding:14px 16px; margin-bottom:20px;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--warn); margin-bottom:10px;">🔗 Vincular ao Ponto de Monitoramento</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-              <div>
-                <label style="font-size:11px; color:var(--text2); display:block; margin-bottom:5px;">Ponto identificado pela IA</label>
-                <div style="font-size:13px; font-weight:500;" id="aiDetectedPonto">—</div>
-              </div>
-              <div>
-                <label style="font-size:11px; color:var(--text2); display:block; margin-bottom:5px;">Vincular ao ponto cadastrado</label>
-                <select class="form-select" id="importPontoSelect" style="font-size:13px;">
-                  <option value="">Selecionar ponto...</option>
-                </select>
-              </div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:10px">📋 Identificação</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px" id="extractionHeaderGrid"></div>
+          <div style="background:var(--wdim);border:1px solid rgba(251,191,36,.22);border-radius:7px;padding:13px;margin-bottom:16px">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--wrn);margin-bottom:9px">🔗 Vincular ao Ponto</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
+              <div><label style="font-size:10px;color:var(--tx2);display:block;margin-bottom:4px">Identificado pela IA</label><div style="font-size:12.5px;font-weight:500" id="aiDetectedPonto">—</div></div>
+              <div><label style="font-size:10px;color:var(--tx2);display:block;margin-bottom:4px">Vincular ao ponto cadastrado</label><select class="form-select" id="importPontoSelect" style="font-size:12.5px"><option value="">Selecionar...</option></select></div>
             </div>
           </div>
-
-          <!-- Parâmetros -->
-          <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text2); margin-bottom:12px;">
-            🧪 Parâmetros Analíticos — <span id="paramCount" style="color:var(--text);">0</span> identificados
-          </div>
-          <div style="overflow-x:auto;">
-            <table class="param-review-table">
-              <thead>
-                <tr>
-                  <th style="width:30px;">#</th>
-                  <th>Parâmetro</th>
-                  <th style="text-align:center;">Resultado</th>
-                  <th style="text-align:center;">Unidade</th>
-                  <th style="text-align:center;">VMP</th>
-                  <th style="text-align:center;">Status</th>
-                  <th style="text-align:center;">Confiança</th>
-                  <th style="width:36px;"></th>
-                </tr>
-              </thead>
-              <tbody id="importParamsTbody"></tbody>
-            </table>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2);margin-bottom:10px">🧪 Parâmetros — <span id="paramCount" style="color:var(--tx)">0</span> identificados</div>
+          <div style="overflow-x:auto">
+            <table class="param-review-table"><thead><tr><th>#</th><th>Parâmetro</th><th style="text-align:center">Resultado</th><th style="text-align:center">Unidade</th><th style="text-align:center">VMP</th><th style="text-align:center">Status</th><th style="text-align:center">Confiança</th><th></th></tr></thead><tbody id="importParamsTbody"></tbody></table>
           </div>
           <button class="add-param-import-btn" onclick="addImportParamRow()">+ Adicionar parâmetro manualmente</button>
-
-          <!-- Observações -->
-          <div style="margin-top:20px;">
-            <label style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text2); display:block; margin-bottom:8px;">📝 Observações extraídas / adicionais</label>
-            <textarea id="importObsField" rows="3" style="width:100%; background:var(--bg); border:1px solid var(--border2); border-radius:6px; padding:10px 12px; font-family:'Outfit',sans-serif; font-size:13px; color:var(--text); outline:none; resize:vertical;"></textarea>
-          </div>
+          <div style="margin-top:16px"><label>📝 Observações</label><textarea id="importObsField" rows="2" style="margin-top:5px"></textarea></div>
         </div>
       </div>
-
-      <!-- Action bar -->
-      <div style="display:flex; gap:10px; justify-content:space-between; align-items:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center">
         <button class="btn btn-ghost" onclick="goImportStep(1)">← Voltar</button>
-        <div style="display:flex; gap:10px; align-items:center;">
-          <div style="font-size:12px; color:var(--text2);" id="reviewSummary"></div>
-          <button class="btn btn-primary" onclick="goImportStep(4)">Confirmar dados →</button>
-        </div>
+        <div style="display:flex;gap:9px;align-items:center"><span id="reviewSummary" style="font-size:12px;color:var(--tx2)"></span><button class="btn btn-primary" onclick="goImportStep(4)">Confirmar dados →</button></div>
       </div>
     </div>
-
-    <!-- STEP 4: Confirm -->
     <div class="import-step" id="importStep4">
-      <div class="card" style="margin-bottom:16px;">
-        <div class="card-header">
-          <div class="card-title">✅ Confirmação Final</div>
-          <div style="font-size:12px; color:var(--text2);">Revise o resumo abaixo antes de salvar no banco de dados</div>
-        </div>
-        <div class="card-body" id="confirmationSummary"></div>
-      </div>
-      <div style="display:flex; gap:10px; justify-content:space-between;">
-        <button class="btn btn-ghost" onclick="goImportStep(3)">← Voltar e editar</button>
-        <button class="btn btn-primary" style="padding: 10px 28px; font-size:14px;" onclick="confirmImport()">💾 Salvar laudo no banco de dados</button>
-      </div>
+      <div class="card" style="margin-bottom:14px"><div class="card-header"><div class="card-title">✅ Confirmação Final</div></div><div class="card-body" id="confirmationSummary"></div></div>
+      <div style="display:flex;justify-content:space-between"><button class="btn btn-ghost" onclick="goImportStep(3)">← Editar</button><button class="btn btn-primary" style="padding:9px 26px;font-size:13px" onclick="confirmImport()">💾 Salvar laudo</button></div>
     </div>
-
-    <!-- STEP 5: Success -->
     <div class="import-step" id="importStep5">
-      <div class="card">
-        <div class="card-body import-success">
-          <div class="success-icon">🎉</div>
-          <div style="font-size:22px; font-weight:700; margin-bottom:8px;" id="successTitle">Laudo importado com sucesso!</div>
-          <div style="font-size:14px; color:var(--text2); margin-bottom:24px;" id="successSub"></div>
-          <div id="successAlerts" style="margin-bottom:24px;"></div>
-          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-            <button class="btn btn-ghost" onclick="resetImport()">📥 Importar outro laudo</button>
-            <button class="btn btn-primary" onclick="goToMonitoringAfterImport()">🔬 Ver no Monitoramento →</button>
-          </div>
-        </div>
-      </div>
+      <div class="card"><div class="card-body import-success"><div class="success-icon">🎉</div><div style="font-size:20px;font-weight:700;margin-bottom:7px" id="successTitle">Laudo importado!</div><div style="font-size:13px;color:var(--tx2);margin-bottom:20px" id="successSub"></div><div id="successAlerts" style="margin-bottom:20px"></div><div style="display:flex;gap:10px;justify-content:center"><button class="btn btn-ghost" onclick="resetImport()">📥 Importar outro</button><button class="btn btn-primary" onclick="goToMonitoringAfterImport()">🔬 Ver no Monitoramento →</button></div></div></div>
     </div>
   </div>
 
-  <!-- PROGRAMS VIEW -->
+  <!-- ── PROGRAMS ──────────────────────────────────────────────────── -->
   <div class="view" id="view-programs">
-
-    <!-- Sub-views controlled by JS -->
     <div id="prog-list-view">
       <div class="section-header">
-        <div>
-          <div class="section-title">Programas Ambientais</div>
-          <div class="section-sub">Cadastre programas, vincule monitoramentos e gere relatórios anuais de desempenho</div>
-        </div>
+        <div><div class="section-title">Programas Ambientais</div><div class="section-sub">Cadastre programas, vincule monitoramentos e gere relatórios anuais</div></div>
         <button class="btn btn-primary" onclick="openModal('programModal')">+ Novo Programa</button>
       </div>
-      <div id="programsGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;"></div>
+      <div id="programsGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"></div>
     </div>
-
-    <!-- Program Detail / Report Builder -->
-    <div id="prog-detail-view" style="display:none;">
-      <div class="section-header" style="margin-bottom:20px;">
-        <div style="display:flex; align-items:center; gap:12px;">
+    <div id="prog-detail-view" style="display:none">
+      <div class="section-header" style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:11px">
           <button class="btn btn-ghost btn-sm" onclick="closeProgramDetail()">← Programas</button>
-          <div>
-            <div class="section-title" id="detailProgTitle">—</div>
-            <div class="section-sub" id="detailProgSub">—</div>
-          </div>
+          <div><div class="section-title" id="detailProgTitle">—</div><div class="section-sub" id="detailProgSub">—</div></div>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex;gap:7px">
           <button class="btn btn-ghost btn-sm" onclick="editCurrentProgram()">✏️ Editar</button>
-          <button class="btn btn-ghost btn-sm" onclick="exportReportHtml()">⬇ Exportar HTML</button>
-          <button class="btn btn-primary btn-sm" id="btnGenerateAI" onclick="generateAINarrative()">✦ Gerar narrativa IA</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportReportHtml()">⬇ HTML</button>
+          <button class="btn btn-purple btn-sm" id="btnGenerateAI" onclick="generateAINarrative()">✦ Narrativa IA</button>
         </div>
       </div>
-
-      <!-- Builder -->
       <div class="report-builder">
-        <!-- Sidebar -->
         <div class="report-sidebar">
-          <!-- Year selector -->
-          <div class="sidebar-section">
-            <div class="sidebar-section-title">📅 Ano-base</div>
-            <select class="form-select" id="reportYear" onchange="renderReportPreview()" style="font-size:13px;"></select>
-          </div>
-
-          <!-- Sections toggle -->
-          <div class="sidebar-section">
-            <div class="sidebar-section-title">📑 Seções do Relatório</div>
-            <div id="sectionToggles"></div>
-          </div>
-
-          <!-- Monitoring points -->
-          <div class="sidebar-section">
-            <div class="sidebar-section-title">📍 Pontos Incluídos</div>
-            <div id="sidebarPontos"></div>
-          </div>
-
-          <!-- Customization -->
+          <div class="sidebar-section"><div class="sidebar-section-title">📅 Ano-base</div><select class="form-select" id="reportYear" onchange="renderReportPreview()" style="font-size:12.5px"></select></div>
+          <div class="sidebar-section"><div class="sidebar-section-title">📑 Seções</div><div id="sectionToggles"></div></div>
+          <div class="sidebar-section"><div class="sidebar-section-title">📍 Pontos</div><div id="sidebarPontos"></div></div>
           <div class="sidebar-section">
             <div class="sidebar-section-title">🎨 Personalização</div>
-            <div style="margin-bottom:10px;">
-              <label style="font-size:11px; color:var(--text2); display:block; margin-bottom:5px;">Empresa / Empreendimento</label>
-              <input type="text" id="rptEmpresa" class="field-input" placeholder="Nome da empresa" oninput="renderReportPreview()">
-            </div>
-            <div style="margin-bottom:10px;">
-              <label style="font-size:11px; color:var(--text2); display:block; margin-bottom:5px;">Responsável Técnico</label>
-              <input type="text" id="rptRT" class="field-input" placeholder="Nome e registro" oninput="renderReportPreview()">
-            </div>
-            <div>
-              <label style="font-size:11px; color:var(--text2); display:block; margin-bottom:6px;">Cor do tema</label>
-              <div class="color-picker-row" id="colorPicker"></div>
-            </div>
+            <div style="margin-bottom:9px"><label style="font-size:10px;color:var(--tx2);display:block;margin-bottom:4px">Empresa</label><input type="text" id="rptEmpresa" placeholder="Nome do empreendimento" oninput="renderReportPreview()" style="font-size:12px"></div>
+            <div style="margin-bottom:9px"><label style="font-size:10px;color:var(--tx2);display:block;margin-bottom:4px">Responsável Técnico</label><input type="text" id="rptRT" placeholder="Nome e registro" oninput="renderReportPreview()" style="font-size:12px"></div>
+            <div><label style="font-size:10px;color:var(--tx2);display:block;margin-bottom:5px">Cor do tema</label><div class="color-picker-row" id="colorPicker"></div></div>
           </div>
         </div>
-
-        <!-- Preview -->
         <div class="report-main">
-          <div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface); position:sticky; top:0; z-index:2;">
-            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; color:var(--text2);">Pré-visualização do Relatório</div>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span class="badge-ai" id="aiNarrativeBadge" style="display:none;">✦ narrativa IA incluída</span>
-              <span style="font-size:11px; color:var(--text2);" id="reportPageCount"></span>
-            </div>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;background:var(--surf);position:sticky;top:0;z-index:2">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx2)">Pré-visualização</div>
+            <div style="display:flex;gap:8px;align-items:center"><span class="badge-ai" id="aiNarrativeBadge" style="display:none">✦ narrativa IA</span><span style="font-size:11px;color:var(--tx2)" id="reportPageCount"></span></div>
           </div>
           <div class="report-preview" id="reportPreviewContent"></div>
         </div>
@@ -2293,27 +762,22 @@
     </div>
   </div>
 
-  <!-- REPORTS VIEW -->
+  <!-- ── REPORTS ───────────────────────────────────────────────────── -->
   <div class="view" id="view-reports">
     <div class="section-header">
-      <div>
-        <div class="section-title">Relatórios & Análises</div>
-        <div class="section-sub">Geração de documentos e análises ambientais</div>
-      </div>
+      <div><div class="section-title">Relatórios & Análises</div><div class="section-sub">Significância · Resumo executivo</div></div>
     </div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-      <div class="card">
-        <div class="card-header"><div class="card-title">📄 Relatório de Significância</div></div>
-        <div class="card-body" id="reportSignificancia"></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-title">📊 Resumo Executivo</div></div>
-        <div class="card-body" id="reportResumo"></div>
-      </div>
+    <div class="two-col">
+      <div class="card"><div class="card-header"><div class="card-title">📄 Distribuição de Significância</div></div><div class="card-body" id="reportSignificancia"></div></div>
+      <div class="card"><div class="card-header"><div class="card-title">📊 Resumo Executivo</div></div><div class="card-body" id="reportResumo"></div></div>
     </div>
   </div>
 
-</div><!-- /app-container -->
+
+  </div><!-- /page-content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
 
 <!-- MODAL: Programa Ambiental -->
 <div class="modal-overlay" id="programModal">
@@ -2874,8 +1338,12 @@ function calcScore() {
 function setView(name, btn) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  // Update topbar breadcrumb
+  const titles = {dashboard:'Dashboard',matrix:'Matriz AIC',controls:'Controles',monitoring:'Monitoramento',import:'Importar Laudo',programs:'Programas Ambientais',reports:'Relatórios'};
+  const tb = document.getElementById('topbarTitle');
+  if(tb) tb.innerHTML = '<span>' + (titles[name] || name) + '</span>';
   if (name === 'matrix') renderMatrix();
   if (name === 'controls') renderControls();
   if (name === 'reports') renderReports();
@@ -2896,7 +1364,7 @@ function setMonTab(name, btn) {
 }
 
 function setTab(name, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.closest('.tab-list').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
@@ -4334,8 +2802,8 @@ function resetImport() {
 }
 
 function goToMonitoringAfterImport() {
-  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-  const mb=[...document.querySelectorAll('.nav-btn')].find(b=>b.textContent.includes('Monitoramento'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  const mb=[...document.querySelectorAll('.nav-item')].find(b=>b.textContent.includes('Monitoramento'));
   if(mb) mb.classList.add('active');
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-monitoring').classList.add('active');
@@ -4561,7 +3029,7 @@ function buildColorPicker() {
   document.getElementById('colorPicker').innerHTML = PROG_COLORS.map(c=>`
     <div class="color-swatch ${c===currentProgram.color?'sel':''}" style="background:${c};"
       onclick="setReportColor('${c}')"></div>`).join('');
-}1
+}
 
 function setReportColor(c) {
   currentProgram.color = c;
